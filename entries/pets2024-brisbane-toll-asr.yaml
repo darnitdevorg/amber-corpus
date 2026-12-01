@@ -1,0 +1,310 @@
+# Verified subset: paper Table 1, all nine cells, from artifact appendix Experiment 1 (TSD attack) and Experiment 11
+# (CD attack), run unmodified. Table 2 (the first heuristic), Figures 3-6 and the other experiments are excluded;
+# see resources.notes.
+id: pets2024-brisbane-toll-asr
+title: 'Why Privacy-Preserving Protocols Are Sometimes Not Enough: A Case Study of the Brisbane Toll Collection Infrastructure'
+venue:
+  name: PETS
+  year: 2024
+paper:
+  url: https://petsymposium.org/popets/2024/popets-2024-0014.pdf
+  doi: 10.56553/popets-2024-0014
+artifact:
+  url: https://github.com/amiradavoudi/Tracing/tree/4b0b0577348145e77f9784df22b2c3411c826b2c
+  clone: |
+    git clone https://github.com/amiradavoudi/Tracing.git artifact,
+    then `git -C artifact checkout 4b0b0577348145e77f9784df22b2c3411c826b2c` and run run.command from inside artifact/.
+  ref_type: commit
+  ref: 4b0b0577348145e77f9784df22b2c3411c826b2c
+  license: MIT
+badges:
+- reproduced
+resources:
+  cpu_only: true
+  ram_gb: 2
+  disk_gb: 1
+  runtime_minutes: 45
+  docker: false
+  network_required: true
+  notes: |
+    Artifact appendix (Readme.md at the pinned commit):
+    - "4 GB RAM", "5 GB free disk space", "x86 64-bit CPU"; Windows 10, IBM ILOG CPLEX Optimization Studio Free
+      Edition 22.1.1, Python 3.10, Node.js v18 or above.
+    - Experiment 1, tsd-attack.py: "It takes about 2 minutes ... The results are shown in Table 1, Section 5.1."
+    - Experiment 11, write-the-plausible-traces.py: "The results show the average success rate (ASR) w.r.t the wallet
+      ranges: [0, 10], [10, 20], [20, 40] ... It takes about 30 minutes ... The results are shown in Table 1."
+    Badge: https://secartifacts.github.io/pets2024/results lists this commit as "artifact-reproduced". The pin is that
+    commit and the repository HEAD. hash.txt names c60f58c as the submission state; the three later commits touch only
+    Readme.md, hash.txt and a comment in Figures/generate-figure6-f-condensed.py.
+
+    What is tested. The attacker knows a driver's monthly toll spend only as a wallet range. Inequality 5 (Sec. 5.1)
+    enumerates every combination of the nine 2018 toll prices whose total falls in the range; each distinct total is a
+    plausible wallet, and its combinations are its plausible traces. Both scripts solve Inequality 5 with docplex's
+    CP Optimizer (start_search, all solutions):
+    - tsd-attack.py logs, per range, the number of plausible wallets and the TSD ASR: the mean over wallets of
+      round(100 / #traces, 2), rounded up with math.ceil. Table 1 prints the same integers.
+    - write-the-plausible-traces.py writes each range's traces, runs create_partitions.js (Node) to count each trace's
+      cycle partitions, then cd-attack.py, which writes the per-wallet success rates (distribution-SR.txt) and logs
+      their mean at 2 dp. Table 1 prints 51% / 11% / 0.28% for 51.1 / 10.92 / 0.28, so cd_asr_* is the logged value
+      rounded half-up to the paper's precision.
+    Every claim, threshold and this rounding rule were frozen before the first run.
+
+    The 2000 wallets in (20, 40] are the solver's count, not the exact one. With exact decimal arithmetic the range has
+    1999 wallets. CP Optimizer evaluates the price sum in floating point, and accepts the exact-$20.00 wallet (3
+    traces) in both (10, 20] and (20, 40]. The authors' shipped CD-attack-data shows the same. At $40.00 the solver
+    keeps 235 (authors' run) or 237 (this run, CPLEX 22.1.2 on Linux) of the 238 exact traces. Neither changes a
+    Table 1 value: under exact arithmetic the six ASRs are the same at the paper's precision. Solutions also come out
+    in a different order from the authors' run, so the regenerated data files are not byte-identical to the shipped
+    ones; the trace sets match everywhere except the $40.00 wallet. The README's "91" plausible wallets for [0, 10]
+    is a typo: the paper, Table 5 and the shipped data all give 93.
+
+    Native, no Windows, VM or Docker. run.command:
+    - builds a Python 3.11 venv with pip --require-hashes. cplex 22.1.2.0 is IBM's free Community Edition wheel from
+      PyPI (no registration). It ships the cpoptimizer binary docplex runs. Its limit of 1000 variables is far above
+      this 9-variable model. docplex 2.23.222 is the authors' pin, built from its sdist with hashed setuptools and
+      wheel. numpy 1.23.5 is needed because docplex 2.23 uses numpy.bool, which numpy 1.24 removed; the authors pinned
+      1.23.1, which has no 3.11 wheel. matplotlib is only imported (tsd-attack.py calls plt.figure()). docplex warns
+      that it was tested up to Python 3.10; that warning is the only stderr.
+    - downloads Node v18.20.8 and checks its sha256.
+    - makes three changes to the environment, not to any file:
+      - The scripts import Tracing.sys_logger, so a symlink named Tracing on PYTHONPATH points at the checkout,
+        whatever the checkout directory is called.
+      - venv/bin and node/bin go first on PATH, because the scripts call python, node and cpoptimizer by name.
+      - write-the-plausible-traces.py moves its results to 'CD-attack-data\Wallet-range[a, b]' with Windows
+        separators. On Linux those are new directory names, so they are created first. The regenerated files then sit
+        beside the untouched shipped copies.
+    - runs both scripts from their own folders, as the appendix says.
+    - Before writing metrics.json, the checker requires:
+      - all three ranges in order in tsd-attack.log, plus its closing "Execution time" line
+      - three values in cd-attack.log
+      - for each range, a distribution-SR.txt with exactly as many wallets as the TSD count, whose mean reproduces the
+        logged CD value
+    Prerequisites: Linux x86_64, git, curl, xz, python3.11 with venv, network access to PyPI and nodejs.org. The
+    computation itself is offline and deterministic for a given solver version. The logs carry timestamps, and the
+    solver's stdout (about 30 MB) goes to tsd.stdout.log and cd.stdout.log, which are not captured.
+
+    Excluded:
+    - Table 2 / Experiment 4. It adds a (40, 60] range with about 2.1 million traces. The paper prints its
+      (0, 10] row as "94%" where the script prints two decimals, and Table 6 reports 2001 wallets, another solver
+      boundary count.
+    - Figures 3-6 (Experiments 2, 3, 5-10, 12, 13). Plots with no stated threshold; several take hours to days.
+    - The drivers' proportion column (61.38 / 14.31 / 11.12%). It comes from Brisbane statistics, not the artifact.
+
+    First run, 2026-12-01, in a fresh clone named checkout/, under a 3 GiB memory cap with swap off:
+    - exit 0 in 1093 s wall: setup about 1 min, TSD 69 s, CD about 16 min
+    - 1.27 GB peak cgroup memory, about 554 MB on disk with the venv and Node
+    - all nine values equalled their frozen thresholds
+    An earlier attempt stopped in setup: numpy 1.24.4 lacks numpy.bool. No experiment ran, so the fix (numpy 1.23.5)
+    was not a scientific retry.
+
+    Independent validator (36/36 checks; it uses neither docplex nor create_partitions.js):
+    - It enumerates Inequality 5 exactly, and shows the solver's trace sets differ from it only at wallets equal to a
+      range bound ($20.00, $40.00).
+    - It counts each trace's partitions as a generating-function coefficient: the multisets of non-empty station
+      subsets that cover the trace's toll frequencies. These match create_partitions.js on all 145,996 traces.
+    - It recomputes every SR and ASR from those counts, and re-reads the nine paper values from the PDF.
+    - It agrees with both logs, with every distribution-SR.txt and with metrics.json.
+    The literal run.command, parsed from this YAML, passed again from a second fresh clone with no pip cache: exit 0 in
+    1106 s wall, 1.32 GB peak cgroup memory. metrics.json, versions.log and the three distribution-SR files were
+    byte-identical to the first run, and both authors' logs differed only in their timestamps and runtime line; the
+    validator passed 36/36 again. Checker tests: 18 incomplete or invalid inputs were rejected (missing, empty or truncated
+    logs; a missing range, ASR, wallet count or Execution-time line; ranges out of order; non-numeric values; an extra CD
+    line; a missing, truncated or shortened distribution-SR file; TSD and CD wallet counts that disagree). 7 value
+    alterations with intact structure were written to metrics.json and judged NOT_REPRODUCED. A wrong commit, an edited
+    cd-attack.py and an edited shipped data file each stop the command before amber-brisbane/ is created.
+role: positive
+expected_verdict: REPRODUCED
+claims:
+- metric: wallets_0_10
+  threshold: == 93
+  unit: plausible wallets
+  source: Paper Table 1, row 0 < w <= 10 ("Num of plausible wallets"), Sec. 5.1
+  measurement_protocol: 'number_of_all_plausible_wallets in tsd-attack.log for the range [$1, $10]: the distinct totals
+    of the CP Optimizer solutions of Inequality 5 (2018 prices, each toll at most ceil(10 / 1.72) times). The minimum
+    price is 1.72, so starting at $1 instead of $0 changes nothing.'
+  expected_verdict: REPRODUCED
+  notes: The README's "91" is a typo; the paper and the shipped data give 93.
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"wallets_0_10": ([0-9]+)'
+- metric: wallets_10_20
+  threshold: == 721
+  unit: plausible wallets
+  source: Paper Table 1, row 10 < w <= 20, Sec. 5.1
+  measurement_protocol: number_of_all_plausible_wallets in tsd-attack.log for the range [$10, $20].
+  expected_verdict: REPRODUCED
+  notes: ''
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"wallets_10_20": ([0-9]+)'
+- metric: wallets_20_40
+  threshold: == 2000
+  unit: plausible wallets
+  source: Paper Table 1, row 20 < w <= 40, Sec. 5.1
+  measurement_protocol: number_of_all_plausible_wallets in tsd-attack.log for the range [$20, $40].
+  expected_verdict: REPRODUCED
+  notes: The solver's count. Exact arithmetic gives 1999; the solver also accepts the $20.00 wallet (see resources.notes).
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"wallets_20_40": ([0-9]+)'
+- metric: tsd_asr_0_10
+  threshold: == 94
+  unit: percent
+  source: Paper Table 1, left ASR column (TSD attack), Sec. 5.2.2 ("roughly 94%")
+  measurement_protocol: '"average_success_rate (ASR): N%" in tsd-attack.log: the mean over plausible wallets of
+    round(100 / #plausible traces, 2), rounded up (math.ceil) by the script.'
+  expected_verdict: REPRODUCED
+  notes: The paper's headline result.
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"tsd_asr_0_10": ([0-9]+)'
+- metric: tsd_asr_10_20
+  threshold: == 54
+  unit: percent
+  source: Paper Table 1, left ASR column, Sec. 5.2.2
+  measurement_protocol: As tsd_asr_0_10, range [$10, $20].
+  expected_verdict: REPRODUCED
+  notes: ''
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"tsd_asr_10_20": ([0-9]+)'
+- metric: tsd_asr_20_40
+  threshold: == 5
+  unit: percent
+  source: Paper Table 1, left ASR column, Sec. 5.2.2
+  measurement_protocol: As tsd_asr_0_10, range [$20, $40].
+  expected_verdict: REPRODUCED
+  notes: ''
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"tsd_asr_20_40": ([0-9]+)'
+- metric: cd_asr_0_10
+  threshold: == 51
+  unit: percent
+  source: Paper Table 1, right ASR column (CD attack), Sec. 7
+  measurement_protocol: '"average success rate: X" in cd-attack.log (first of three): cd-attack.py''s mean of the
+    per-wallet success rates sum_j (1 / L^2)(1 / #partitions_j) x 100, each rounded to 2 dp, mean at 2 dp. Rounded
+    half-up to an integer, the paper''s precision.'
+  expected_verdict: REPRODUCED
+  notes: Logged 51.1.
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"cd_asr_0_10": ([0-9]+)'
+- metric: cd_asr_10_20
+  threshold: == 11
+  unit: percent
+  source: Paper Table 1, right ASR column, Sec. 7
+  measurement_protocol: As cd_asr_0_10, second value in cd-attack.log, rounded half-up to an integer.
+  expected_verdict: REPRODUCED
+  notes: Logged 10.92.
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"cd_asr_10_20": ([0-9]+)'
+- metric: cd_asr_20_40
+  threshold: == 0.28
+  unit: percent
+  source: Paper Table 1, right ASR column, Sec. 7 ("approximately 0.28%")
+  measurement_protocol: As cd_asr_0_10, third value in cd-attack.log, at its printed 2 dp (the paper's precision).
+  expected_verdict: REPRODUCED
+  notes: ''
+  measure:
+    file: amber-brisbane/metrics.json
+    regex: '"cd_asr_20_40": ([0-9.]+)'
+run:
+  command: |
+    set -eu
+    test "$(git rev-parse HEAD)" = 4b0b0577348145e77f9784df22b2c3411c826b2c
+    git diff --quiet HEAD
+    mkdir amber-brisbane
+    python3.11 -m venv amber-brisbane/venv
+    cat > amber-brisbane/build.txt <<'REQ'
+    setuptools==75.8.0 --hash=sha256:e3982f444617239225d675215d51f6ba05f845d4eec313da4418fdbb56fb27e3
+    wheel==0.45.1 --hash=sha256:708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248
+    REQ
+    cat > amber-brisbane/requirements.txt <<'REQ'
+    cplex==22.1.2.0 --hash=sha256:bee12d488df86da5142ccb986fdf537df9ccff8837f33e5f0bc504b0e9b5d3f7
+    docplex==2.23.222 --hash=sha256:7395e97c41939288e0ce4f804c7092cf3874e33784549104281a7e94f7d2fb1e
+    contourpy==1.1.1 --hash=sha256:b04c2f0adaf255bf756cf08ebef1be132d3c7a06fe6f9877d55640c5e60c72c5
+    cycler==0.12.1 --hash=sha256:85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30
+    fonttools==4.57.0 --hash=sha256:39acf68abdfc74e19de7485f8f7396fa4d2418efea239b7061d6ed6a2510c746
+    kiwisolver==1.4.7 --hash=sha256:18077b53dc3bb490e330669a99920c5e6a496889ae8c63b58fbc57c3d7f33a18
+    matplotlib==3.7.5 --hash=sha256:3d028555421912307845e59e3de328260b26d055c5dac9b182cc9783854e98fb
+    numpy==1.23.5 --hash=sha256:58f545efd1108e647604a1b5aa809591ccd2540f468a880bedb97247e72db387
+    packaging==25.0 --hash=sha256:29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484
+    pillow==10.4.0 --hash=sha256:5e84b6cc6a4a3d76c153a6b19270b3526a5a8ed6b09501d3af891daa2a9de7d6
+    pyparsing==3.1.4 --hash=sha256:a6a7ee4235a3f944aa1fa2249307708f893fe5717dc603503c6c7969c070fb7c
+    python-dateutil==2.9.0.post0 --hash=sha256:a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427
+    six==1.17.0 --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274
+    REQ
+    amber-brisbane/venv/bin/pip install --quiet --no-input --require-hashes -r amber-brisbane/build.txt
+    amber-brisbane/venv/bin/pip install --quiet --no-input --require-hashes --no-build-isolation -r amber-brisbane/requirements.txt
+    curl -sSfL -o amber-brisbane/node.tar.xz https://nodejs.org/dist/v18.20.8/node-v18.20.8-linux-x64.tar.xz
+    echo '5467ee62d6af1411d46b6a10e3fb5cacc92734dbcef465fea14e7b90993001c9  amber-brisbane/node.tar.xz' | sha256sum -c --quiet
+    tar -xJf amber-brisbane/node.tar.xz -C amber-brisbane
+    # The scripts import Tracing.sys_logger (the checkout's own folder name) and call python, node and cpoptimizer from PATH.
+    mkdir amber-brisbane/pkg && ln -s "$PWD" amber-brisbane/pkg/Tracing
+    export PYTHONPATH="$PWD/amber-brisbane/pkg" PATH="$PWD/amber-brisbane/venv/bin:$PWD/amber-brisbane/node-v18.20.8-linux-x64/bin:$PATH" MPLBACKEND=Agg MPLCONFIGDIR="$PWD/amber-brisbane/mpl"
+    python -c "import sys, docplex, cplex, numpy, matplotlib; print('python', sys.version.split()[0][:4], 'docplex', docplex.__version__, 'cplex', cplex.__version__, 'numpy', numpy.__version__, 'matplotlib', matplotlib.__version__)" > amber-brisbane/versions.log
+    echo "node $(node --version)" >> amber-brisbane/versions.log
+    grep -Fxq 'python 3.11 docplex 2.23.222 cplex 22.1.2.0 numpy 1.23.5 matplotlib 3.7.5' amber-brisbane/versions.log
+    # write-the-plausible-traces.py moves its outputs to the Windows path 'CD-attack-data\Wallet-range[a, b]'.
+    for r in '0, 10' '10, 20' '20, 40'; do mkdir "CD-Attack/CD-attack-data\\Wallet-range[$r]"; done
+    (cd TSD-Attack && python tsd-attack.py) > amber-brisbane/tsd.stdout.log
+    (cd CD-Attack && python write-the-plausible-traces.py) > amber-brisbane/cd.stdout.log
+    cp TSD-Attack/tsd-attack.log CD-Attack/cd-attack.log amber-brisbane/
+    for r in '0 10' '10 20' '20 40'; do set -- $r; cp "CD-Attack/CD-attack-data\\Wallet-range[$1, $2]/distribution-SR.txt" "amber-brisbane/distribution-SR-$1-$2.txt"; done
+    python3 -I - <<'CHECK' > amber-brisbane/metrics.json
+    import json, re
+    from decimal import Decimal as D, ROUND_HALF_UP
+    tsd, cd = open('amber-brisbane/tsd-attack.log').read(), open('amber-brisbane/cd-attack.log').read()
+    ranges = re.findall(r'The information about the wallet range \[\$(\d+), \$(\d+)\]\n.*\n.*average_success_rate \(ASR\): (\d+)%\n.*\n.*number_of_all_plausible_wallets: (\d+)\n', tsd)
+    cds = re.findall(r'average success rate: ([0-9.]+)$', cd, re.M)
+    assert [r[:2] for r in ranges] == [('1', '10'), ('10', '20'), ('20', '40')] and re.search(r'Execution time in seconds: [0-9.]+\n$', tsd), 'incomplete TSD run'
+    assert len(cds) == 3, 'incomplete CD run'
+    out = {}
+    for (_, hi, asr, n), lo, x in zip(ranges, ['0', '10', '20'], cds):
+        sr = json.load(open('amber-brisbane/distribution-SR-%s-%s.txt' % (lo, hi)))
+        assert len(sr) == int(n) and round(sum(sr) / len(sr), 2) == float(x), 'CD and TSD wallets disagree'
+        out['wallets_%s_%s' % (lo, hi)], out['tsd_asr_%s_%s' % (lo, hi)] = int(n), int(asr)
+        out['cd_asr_%s_%s' % (lo, hi)] = float(D(x).quantize(D('0.01'), ROUND_HALF_UP)) if hi == '40' else int(D(x).quantize(D('1'), ROUND_HALF_UP))  # paper's precision
+    print(json.dumps(out, sort_keys=True))
+    CHECK
+  outputs:
+  - amber-brisbane/versions.log
+  - amber-brisbane/tsd-attack.log
+  - amber-brisbane/cd-attack.log
+  - amber-brisbane/distribution-SR-0-10.txt
+  - amber-brisbane/distribution-SR-10-20.txt
+  - amber-brisbane/distribution-SR-20-40.txt
+  - amber-brisbane/metrics.json
+baseline:
+  captured_on: '2026-12-01'
+  machine: AMD Ryzen 5 6600H (6 cores / 12 threads), 15166 MiB RAM; Ubuntu 24.04.4 LTS x86_64, Linux
+    7.0.0-44-generic; Python 3.11.15; docplex 2.23.222, cplex 22.1.2.0 (CP Optimizer), numpy 1.23.5 in a local venv;
+    Node v18.20.8
+  outputs:
+  - path: amber-brisbane/versions.log
+    sha256: f8f4bffdb8dc98adb01395ea8885997d448202cf932215eb9316a09e4fad2cd8
+  - path: amber-brisbane/tsd-attack.log
+    sha256: 27ce82f41b12c4da7b31f2f97e361e4eaf8319d0a2e46ae21d292a118b19e7d0
+  - path: amber-brisbane/cd-attack.log
+    sha256: 80ca306534d8a5bf0201b4bbae1973bf59420e857dac127c93c6edb1a73c8401
+  - path: amber-brisbane/distribution-SR-0-10.txt
+    sha256: b2911e9b73844ba3ae28c5088d71966b15824b9df93c5791f994d958ad762b3a
+  - path: amber-brisbane/distribution-SR-10-20.txt
+    sha256: ae45648f84b0034583cd7d4b3bfe93f61c13c40b868cf26c3d6dca1835f47814
+  - path: amber-brisbane/distribution-SR-20-40.txt
+    sha256: 31bf8e93f25a8b920ae97f0fc1ece6b2601ebf998faf709f5376d5795f4c6b7e
+  - path: amber-brisbane/metrics.json
+    sha256: 9e61609387b1dcdfcf63fef5df9a7375a9f8afcf51ef72decdd3d95a542bb4d8
+  metrics:
+    wallets_0_10: 93
+    wallets_10_20: 721
+    wallets_20_40: 2000
+    tsd_asr_0_10: 94
+    tsd_asr_10_20: 54
+    tsd_asr_20_40: 5
+    cd_asr_0_10: 51
+    cd_asr_10_20: 11
+    cd_asr_20_40: 0.28
+  bit_for_bit_expected: false
