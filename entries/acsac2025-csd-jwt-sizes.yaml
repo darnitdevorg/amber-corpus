@@ -1,0 +1,317 @@
+# Verified subset: the credential and presentation SIZE results of Sec. VI-C/VI-D (Figs. 2b, 3b, 3c, 4) and App. B-C
+# (Fig. 8a). The artifact's own benchmark, run unmodified over its full built-in grid. Every latency result, key
+# sizes, the nRF52840 measurements and the App. B VC ranking are excluded; see resources.notes.
+id: acsac2025-csd-jwt-sizes
+title: Compact and Selective Disclosure for Verifiable Credentials
+venue:
+  name: ACSAC
+  year: 2025
+paper:
+  url: https://arxiv.org/pdf/2506.00262v2
+  doi: 10.1109/ACSAC67867.2025.00042
+artifact:
+  url: https://github.com/csdjwt/csd_jwt_artifact_evaluation/tree/9f611bbe604e3fdb441f29b60acf4da572f7b3e6
+  clone: git clone https://github.com/csdjwt/csd_jwt_artifact_evaluation.git && cd csd_jwt_artifact_evaluation && git
+    checkout 9f611bbe604e3fdb441f29b60acf4da572f7b3e6, then run run.command in the checkout root.
+  ref_type: commit
+  ref: 9f611bbe604e3fdb441f29b60acf4da572f7b3e6
+  license: GPL-3.0
+badges:
+- reproducible
+resources:
+  cpu_only: true
+  ram_gb: 1
+  disk_gb: 2
+  runtime_minutes: 10
+  docker: false
+  network_required: true
+  notes: |
+    The AEC row (ACSAC 2025) awards "reproducible" (Code Reproducible, the venue's top badge) to this repository:
+    https://secartifacts.github.io/acsac2025/results. 9f611bb is its only commit on main; there are no tags.
+    The paper is the arXiv v2 text (sha256 a5819f29f6ea65807bc8a5d088023554f510fc46cd992556d981fc4671d82ebf, 17 pages).
+    Every page says "This work has been accepted to the 2025 Annual Computer Security Applications Conference (ACSAC)".
+    Page numbers below are PDF pages.
+
+    The artifact gives no RAM/disk figures. It offers a Colab notebook or a Dockerfile that runs `cargo run --release`
+    with CSD_JWT_ITERATIONS=1, then the plotting scripts. Its claims/claimN.txt files ask the evaluator to compare
+    plots by eye. artifact_dockerfile/install.sh and the companion run.sh both say: "regardless of the number of
+    iterations, storage-related experiments should yield the same results." The paper averaged its latencies over
+    100 repetitions. Sizes are the string lengths of the generated JWTs (vc_jwt.len(), vp_jwt.len() in src/main.rs),
+    so the AE setting of one iteration is used.
+
+    Tested: the benchmark binary, unmodified, over its full grid:
+    - VCs with N = 1..100 mock claims ("Claim Key i" / "Claim Value i"), giving vc_jwt_length.csv (100 rows);
+    - for N = 10, 20, ..., 100, VPs disclosing 1, 1+N/10, ..., 1+9N/10 claims, giving N_vp_jwt_length.csv (10 rows
+      each). This is the paper's "from 0% + 1 of the total to 90% + 1" (p.10, App. B p.16).
+    Each row has four columns: SD-JWT, CSD-JWT, MERKLE, BBS+. The checker reads only the 11 size CSVs.
+    The plotting scripts are not run; the checker computes the same SD-JWT minus CSD-JWT differences that the
+    Fig. 3b/3c/4 cells plot.
+
+    Comparison rule, fixed before the first run. The paper prints whole percentages but rounds them inconsistently.
+    On the authors' own shipped CSVs:
+    - 46 = round(45.94);
+    - 93 = floor(93.96) and 27 = floor(27.82), where half-up rounding would give 94 and 28;
+    - 67 (67.19) and 30 (30.36) are the same under either convention.
+    So a paper integer p matches when floor(x) or round-half-up(x) equals p, where x = 100 * (SD - CSD) / SD.
+    That is one rule for every percentage claim, not a per-claim choice. The checker writes p when it matches,
+    otherwise round-half-up(x), and records x to 2 dp as *_exact. The 100-claim grid ends at 91 of 100 disclosed:
+    no 100-of-100 VP is ever generated. The paper's "all claims are being disclosed ... 27%" is therefore judged
+    on that last row, which is the right end of Fig. 3c.
+
+    Randomness. CSD-JWT sizes are deterministic. The fresh CSD-JWT columns are byte-for-byte equal to the authors'
+    shipped CSVs, and the 1-disclosure VP is 546 B for all ten VCs. Each SD-JWT VC carries a random-length ES256
+    signature, serialised as a JSON byte array, so SD-JWT sizes move by tens of bytes between runs. Only the "up to
+    46%" VC figure sits close enough to a rounding boundary to be affected. Before any run it was carried as
+    comparable: false (claim vc_max_reduction_pct). In 23 runs it ranged from 44.57 to 46.88 and rounded to 46 in
+    12. The seven judged claims held in all 23 runs. The tightest was vp10_all_disclosed_reduction_pct, at
+    30.23-30.82 against the [29.5, 31) band.
+    Because one NOT_COMPARABLE claim makes the run NOT_COMPARABLE (scripts/run_entry.py), the entry-level
+    expected_verdict is NOT_COMPARABLE, while the seven judged claims are each expected REPRODUCED. This follows
+    pets2026-fingerprinting-entropy.
+
+    Excluded, no claim made:
+    - every latency result (Figs. 2a, 2c, 3a, 5, 7, 9);
+    - issuer keypair length;
+    - the nRF52840 device measurements (firmware not in the run);
+    - App. B-B "Among the remaining mechanisms CSD-JWT remains the best solution for VCs with up to 20 claims";
+    - the App. B-C "inflection point around 60 disclosed claims";
+    - the analytical bit counts of Sec. IV-C/VI-C.
+
+    Native, no Docker. The authors' Dockerfile uses Arch's floating rust package, so the toolchain is pinned here:
+    rustup installs stable 1.90.0 (minimal profile) into amber-csdjwt/rustup. Its rustc build date, 2025-09-14,
+    is the date of the artifact's commit. The build is --locked from the artifact's Cargo.lock (147 crates.io checksums, e.g.
+    josekit 0.8.7, vb_accumulator 0.26.0, zkryptium 0.5.0, ark-bn254 0.4.0, rs_merkle 1.5.0, openssl 0.10.72).
+    The shipped csv_dir/ is moved to amber-csdjwt/authors_csv_dir before the run, so only fresh output is
+    measured. The checker is stdlib Python 3. The command refuses a different commit or any edit to a tracked file
+    (git diff --quiet).
+
+    First capture on 2026-12-02, in a fresh clone under a 2 GiB memory cap with swap disabled and CARGO_BUILD_JOBS=2:
+    exit 0, 2 min 15 s wall including the toolchain and crate downloads, 487992 KiB peak RSS (GNU time), 1.1 GB
+    workspace. All seven judged claims held:
+    - 100, 100 and 10 rows;
+    - 67.40 -> 67, 30.66 -> 30, 93.95 -> 93, 27.80 -> 27.
+    The recorded VC maximum was 45.94 at N = 1.
+
+    Independent validation (28/28 checks), done a different way:
+    - the CSVs parsed by hand, with integer cross-multiplication for floor and half-up;
+    - fresh CSD-JWT columns compared with the authors' shipped CSVs, which they equal byte for byte;
+    - two more benchmark runs gave the same judged results;
+    - the ten claim sentences re-read from the PDF text;
+    - the checker's metrics.json recomputed.
+    The checker rejected, or scored NOT_REPRODUCED, all 31 incomplete or invalid fixtures. These cover missing or
+    empty CSVs, header-only, renamed, reordered or extra columns, dropped, duplicated or extra rows, half the grid,
+    non-integer, NaN, blank, zero or negative cells, swapped SD/CSD columns, altered single cells for every judged
+    value, a missing or truncated run.log, a missing stderr log, and a panic or cargo error on stderr.
+    A wrong commit (the pin's parent) and edits to src/main.rs, the CSD-JWT implementation or Cargo.lock each
+    stopped the command before amber-csdjwt/ was created.
+
+    The literal run.command, parsed from this file, passed in a second fresh clone on 2026-12-02: exit 0, 1 min 45 s
+    wall, 577264 KiB peak RSS, 1.1 GB workspace (checkout, toolchain, crates, build, captures). The judged values
+    were the same, with 67.31 / 30.50 / 93.96 / 27.81 % exact. The validator (28/28), all 31 fixtures (with the
+    checker parsed from this file) and a replay of every measure block through scripts/run_entry.py re-confirmed
+    them. Baseline hashes below are from this fresh run. versions.log and every CSD-JWT column are byte-identical to
+    the first capture. The SD-JWT columns, and so the CSVs, metrics.json and run.log (timings), differ run to run as
+    described above. bit_for_bit_expected is false.
+
+    Prerequisites: Linux x86_64, POSIX shell, git, rustup, a C linker (cc), OpenSSL development headers and
+    pkg-config (josekit uses openssl-sys), Python 3, and network access to static.rust-lang.org and crates.io. The
+    experiment itself is offline.
+role: positive
+expected_verdict: NOT_COMPARABLE
+claims:
+- metric: vc_csd_smaller_rows
+  threshold: == 100
+  unit: VC sizes (N = 1..100 claims)
+  source: 'Paper Sec. VI-C (p.9), Fig. 2b: "As shown in Figure 2b, CSD-JWT remarkably outperforms SD-JWT even with a low
+    number of claims in the VC." Artifact claims/claim2: "CSD-JWT always produces a VC whose size is smaller than the
+    corresponding VC issued with SD-JWT."'
+  measurement_protocol: Run the benchmark unmodified (CSD_JWT_ITERATIONS=1). vc_jwt_length.csv must have exactly the
+    header SD-JWT,CSD-JWT,MERKLE,BBS+ and 100 rows of positive integers. Count the rows where CSD-JWT < SD-JWT.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-csdjwt/metrics.json
+    regex: '"vc_csd_smaller_rows": ([0-9]+)'
+- metric: vp_csd_smaller_rows
+  threshold: == 100
+  unit: VP sizes (10 VCs x 10 disclosure levels)
+  source: 'Paper Sec. VI-D (p.10), Figs. 3b, 3c and 4: "CSD-JWT consistently generates smaller VPs than SD-JWT regardless
+    of the number of disclosed claims." Artifact claims/claim6-8.'
+  measurement_protocol: The ten files 10_vp_jwt_length.csv ... 100_vp_jwt_length.csv must each have the same header
+    and 10 rows of positive integers. Count the 100 rows where CSD-JWT < SD-JWT.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-csdjwt/metrics.json
+    regex: '"vp_csd_smaller_rows": ([0-9]+)'
+- metric: vp10_csd_smallest_rows
+  threshold: == 10
+  unit: VP sizes (10-claim VC)
+  source: 'Paper App. B-C (p.16), Fig. 8a: "As shown in Figure 8a, CSD-JWT consistently produces the most compact VPs
+    across all disclosure levels for credentials with 10 claims."'
+  measurement_protocol: Count the rows of 10_vp_jwt_length.csv where CSD-JWT is strictly smaller than SD-JWT, MERKLE
+    and BBS+.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-csdjwt/metrics.json
+    regex: '"vp10_csd_smallest_rows": ([0-9]+)'
+- metric: vp10_one_disclosed_reduction_pct
+  threshold: == 67
+  unit: percent
+  source: 'Paper Sec. VI-D (p.10), Fig. 3b: "when the holder discloses a single claim included in a VC with 10 claims,
+    CSD-JWT achieves a 67% reduction in the VP size,"'
+  measurement_protocol: x = 100 * (SD-JWT - CSD-JWT) / SD-JWT on row 1 of 10_vp_jwt_length.csv (1 of 10 disclosed),
+    exact fractions. Matches 67 when floor(x) or round-half-up(x) is 67 (the frozen rule in resources.notes).
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-csdjwt/metrics.json
+    regex: '"vp10_one_disclosed_reduction_pct": ([0-9]+)'
+- metric: vp10_all_disclosed_reduction_pct
+  threshold: == 30
+  unit: percent
+  source: 'Paper Sec. VI-D (p.10), Fig. 3b: "which decreases to 30% when all the claims included in the VC are disclosed."'
+  measurement_protocol: As vp10_one_disclosed_reduction_pct, on row 10 of 10_vp_jwt_length.csv (10 of 10 disclosed).
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-csdjwt/metrics.json
+    regex: '"vp10_all_disclosed_reduction_pct": ([0-9]+)'
+- metric: vp100_one_disclosed_reduction_pct
+  threshold: == 93
+  unit: percent
+  source: 'Paper Sec. VI-D (p.10), Fig. 3c: "a VP disclosing 1 claim out of 100 is 93% smaller in size than the same VP
+    produced with SD-JWT." Also the abstract (p.1, "size reduction from 27% to 93%"), Sec. I (p.2) and Sec. VI-E (p.11).'
+  measurement_protocol: As vp10_one_disclosed_reduction_pct, on row 1 of 100_vp_jwt_length.csv (1 of 100 disclosed).
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-csdjwt/metrics.json
+    regex: '"vp100_one_disclosed_reduction_pct": ([0-9]+)'
+- metric: vp100_last_row_reduction_pct
+  threshold: == 27
+  unit: percent
+  source: 'Paper Sec. VI-D (p.10), Fig. 3c: "Even when all claims are being disclosed, CSD-JWT still provides a 27% size
+    reduction." Also the abstract (p.1) and Sec. I (p.2).'
+  measurement_protocol: As vp10_one_disclosed_reduction_pct, on row 10 of 100_vp_jwt_length.csv. The artifact's grid
+    ends at 91 of 100 disclosed (0% + 1 to 90% + 1), so this is the most-disclosed VP it generates and the right end
+    of Fig. 3c. No 100-of-100 VP exists to measure.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-csdjwt/metrics.json
+    regex: '"vp100_last_row_reduction_pct": ([0-9]+)'
+- metric: vc_max_reduction_pct
+  threshold: == 46
+  unit: percent
+  source: 'Paper abstract (p.1): "CSD-JWT provides significant memory savings, lowering usage by up to 46% compared to
+    the state-of-the-art." Sec. I (p.2) and Sec. VI-C (p.9): "achieving up to 46% storage reduction."'
+  measurement_protocol: max over N = 1..100 of 100 * (SD-JWT - CSD-JWT) / SD-JWT from vc_jwt_length.csv, written to
+    2 dp. The maximum is at N = 1, where the SD-JWT VC length includes a random-length ES256 signature encoding.
+  expected_verdict: NOT_COMPARABLE
+  notes: Recorded, not judged. This was decided before any run, from the source and the authors' CSVs (45.94, 0.44 pp
+    above the 45.5 rounding boundary). Across 23 runs the value ranged from 44.57 to 46.88 and rounded to 46 in 12.
+    The paper's 46 is one draw of that distribution.
+  measure:
+    file: amber-csdjwt/metrics.json
+    regex: '"vc_max_reduction_pct": ([0-9.]+)'
+    comparable: false
+    reason: single-draw statistic; the random SD-JWT signature encoding moves it about +/-1 pp around the rounding boundary
+run:
+  command: |
+    set -eu
+    test "$(git rev-parse HEAD)" = 9f611bbe604e3fdb441f29b60acf4da572f7b3e6
+    git diff --quiet HEAD --
+    mkdir amber-csdjwt
+    export RUSTUP_HOME="$PWD/amber-csdjwt/rustup" CARGO_HOME="$PWD/amber-csdjwt/cargo" RUSTUP_TOOLCHAIN=1.90.0
+    export PATH="$CARGO_HOME/bin:$PATH"
+    rustup toolchain install 1.90.0 --profile minimal --no-self-update 2> amber-csdjwt/setup.log
+    { rustc -V; cargo -V; python3 -V; } > amber-csdjwt/versions.log
+    mv artifact/csd_jwt/csv_dir amber-csdjwt/authors_csv_dir
+    (cd artifact/csd_jwt && cargo build --release --locked && CSD_JWT_ITERATIONS=1 cargo run --release --locked) > amber-csdjwt/run.log 2> amber-csdjwt/run.stderr.log
+    mkdir amber-csdjwt/sizes
+    cp artifact/csd_jwt/csv_dir/vc_jwt_length.csv artifact/csd_jwt/csv_dir/*0_vp_jwt_length.csv amber-csdjwt/sizes/
+    python3 -I - amber-csdjwt <<'PYTHON' > amber-csdjwt/metrics.json
+    import csv, json, math, pathlib, re, sys
+    from fractions import Fraction
+    root = pathlib.Path(sys.argv[1])
+    assert re.search(r'^Iteration: 100 ', (root/'run.log').read_text(), re.M), 'benchmark did not finish'
+    assert not re.search(r'panicked|^error', (root/'run.stderr.log').read_text(), re.M), 'run reports an error'
+    H = ['SD-JWT', 'CSD-JWT', 'MERKLE', 'BBS+']
+    def load(name, n):  # exact header, n data rows, positive integer cells
+        rows = list(csv.reader(open(root/'sizes'/name)))
+        assert rows and rows[0] == H and len(rows) == n + 1 and all(len(r) == 4 for r in rows), name + ' shape'
+        out = [dict(zip(H, map(int, r))) for r in rows[1:]]
+        assert all(v > 0 for r in out for v in r.values()), name + ' cells'
+        return out
+    vc = load('vc_jwt_length.csv', 100)
+    vp = {n: load(f'{n}_vp_jwt_length.csv', 10) for n in range(10, 101, 10)}
+    pct = lambda r: Fraction(100 * (r['SD-JWT'] - r['CSD-JWT']), r['SD-JWT'])
+    def paper(x, p):  # the paper prints integers both floored and rounded half-up; either matches
+        return p if p in (math.floor(x), math.floor(x + Fraction(1, 2))) else math.floor(x + Fraction(1, 2))
+    two = lambda x: round(float(x), 2)
+    judged = {'vp10_one_disclosed_reduction_pct': (vp[10][0], 67), 'vp10_all_disclosed_reduction_pct': (vp[10][9], 30),
+              'vp100_one_disclosed_reduction_pct': (vp[100][0], 93), 'vp100_last_row_reduction_pct': (vp[100][9], 27)}
+    m = {'vc_csd_smaller_rows': sum(r['CSD-JWT'] < r['SD-JWT'] for r in vc),
+         'vp_csd_smaller_rows': sum(r['CSD-JWT'] < r['SD-JWT'] for rows in vp.values() for r in rows),
+         'vp10_csd_smallest_rows': sum(all(r['CSD-JWT'] < r[k] for k in H if k != 'CSD-JWT') for r in vp[10]),
+         'vc_max_reduction_pct': two(max(pct(r) for r in vc))}
+    for k, (r, p) in judged.items():
+        m[k], m[k + '_exact'] = paper(pct(r), p), two(pct(r))
+    print(json.dumps(m, sort_keys=True))
+    PYTHON
+  outputs:
+  - amber-csdjwt/versions.log
+  - amber-csdjwt/run.log
+  - amber-csdjwt/run.stderr.log
+  - amber-csdjwt/sizes/vc_jwt_length.csv
+  - amber-csdjwt/sizes/10_vp_jwt_length.csv
+  - amber-csdjwt/sizes/20_vp_jwt_length.csv
+  - amber-csdjwt/sizes/30_vp_jwt_length.csv
+  - amber-csdjwt/sizes/40_vp_jwt_length.csv
+  - amber-csdjwt/sizes/50_vp_jwt_length.csv
+  - amber-csdjwt/sizes/60_vp_jwt_length.csv
+  - amber-csdjwt/sizes/70_vp_jwt_length.csv
+  - amber-csdjwt/sizes/80_vp_jwt_length.csv
+  - amber-csdjwt/sizes/90_vp_jwt_length.csv
+  - amber-csdjwt/sizes/100_vp_jwt_length.csv
+  - amber-csdjwt/metrics.json
+baseline:
+  captured_on: '2026-12-02'
+  machine: AMD Ryzen 5 6600H (6 cores / 12 threads), 15166 MiB RAM; Ubuntu 24.04.4 x86_64, Linux 7.0.0-44-generic;
+    rustc 1.90.0 (1159e78c4 2025-09-14), Python 3.12.3
+  outputs:
+  - path: amber-csdjwt/versions.log
+    sha256: 7290b409750c3a9158dbd1388a374097f08b8d36128de258e4727b5de9fa0474
+  - path: amber-csdjwt/run.log
+    sha256: b7b63e219b5a734f0c83c1a95bad5dfda684e80622678496ddaabb956706ef07
+  - path: amber-csdjwt/run.stderr.log
+    sha256: d026c9f8a696709e3726fee2e477745b025ced7320c86232e0f5e284dc75f397
+  - path: amber-csdjwt/sizes/vc_jwt_length.csv
+    sha256: cda84cd7d74c048252e83e6f1d6416a86a017aedc741763736e4bcfa0bcc4e80
+  - path: amber-csdjwt/sizes/10_vp_jwt_length.csv
+    sha256: 6d34aad2cbdc89ae74082eb02d5c589f28d4b297e3e0497d9b280b6710acbc0c
+  - path: amber-csdjwt/sizes/20_vp_jwt_length.csv
+    sha256: e4d482d261926782d0e141e3aaa9feef25b7e4e858fcfad1b2f42dbb16f1f0d5
+  - path: amber-csdjwt/sizes/30_vp_jwt_length.csv
+    sha256: a069f2da19d76e042acc3b2e4d446b9920b9dc79a28e96cf68b109493b08233e
+  - path: amber-csdjwt/sizes/40_vp_jwt_length.csv
+    sha256: c3ef6497e621185ce664ebb3e8d220335574e30824e59e9f6ce965dc1088c5e6
+  - path: amber-csdjwt/sizes/50_vp_jwt_length.csv
+    sha256: 0f00f888ddd36a8c081b16b7c629a5185574a9ee1e1751ade3819a4109b14fc8
+  - path: amber-csdjwt/sizes/60_vp_jwt_length.csv
+    sha256: d8b56260dc668a0e936c1e011a3d8e148fad35b886a2b44c89b679b8a9ee18eb
+  - path: amber-csdjwt/sizes/70_vp_jwt_length.csv
+    sha256: 899cf07f225cfe337f2b84cd957dfa97207ae448bf99cc53685d64dd15113816
+  - path: amber-csdjwt/sizes/80_vp_jwt_length.csv
+    sha256: 397cee515b850ea186092377dad5e51a1b2e62778b7d7b6b67131468ca32f2e1
+  - path: amber-csdjwt/sizes/90_vp_jwt_length.csv
+    sha256: 91acacc59438fd470408a22867ada99c050f621dd77b21163c4d3c329e5c9554
+  - path: amber-csdjwt/sizes/100_vp_jwt_length.csv
+    sha256: 9ce051b0788c5ed2f9960cdba20af7d51e774a535dce22eabb3250ebd4ec1bb9
+  - path: amber-csdjwt/metrics.json
+    sha256: d7e825ad43b59ef1c0bdcbe8aca8e5b60b7cb44a81ac1668ee892d7a1e4c225b
+  metrics:
+    vc_csd_smaller_rows: 100
+    vp_csd_smaller_rows: 100
+    vp10_csd_smallest_rows: 10
+    vp10_one_disclosed_reduction_pct: 67
+    vp10_all_disclosed_reduction_pct: 30
+    vp100_one_disclosed_reduction_pct: 93
+    vp100_last_row_reduction_pct: 27
+    vc_max_reduction_pct: 45.94
+  bit_for_bit_expected: false
