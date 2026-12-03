@@ -1,0 +1,250 @@
+# Verified subset: artifact appendix Experiments E2-E5 (Sec. VI-A and VI-B, Tables IV-IX): the Byzantine-induced
+# price deviation and maximum uncertain price deviation of Chainlink's ETH/USD feed, every cell of the six tables.
+# E1 (figure only) and E6 (ENS case study, Table XI) are excluded; see resources.notes.
+id: ndss2026-chainlink-ocr-deviation
+title: "Validity Is Not Enough: Uncovering the Security Pitfall in Chainlink's Off-Chain Reporting Protocol"
+venue:
+  name: NDSS
+  year: 2026
+paper:
+  url: https://www.ndss-symposium.org/wp-content/uploads/2026-f458-paper.pdf
+artifact:
+  url: https://doi.org/10.5281/zenodo.17874648
+  clone: Download https://zenodo.org/api/records/17874648/files/AE_458.zip/content as AE_458.zip. Require SHA-256
+    0cb831351b171dfd183e5031728af5de4a4e5587129437e0efe155301ac4038f; `unzip -q AE_458.zip && cd AE_458`, leaving
+    ../AE_458.zip in place, and run run.command there.
+  ref_type: doi
+  ref: 10.5281/zenodo.17874648
+  license: CC-BY-4.0
+badges:
+- available
+- functional
+- reproduced
+resources:
+  cpu_only: true
+  ram_gb: 1
+  disk_gb: 1
+  runtime_minutes: 5
+  docker: false
+  network_required: true
+  notes: |
+    The paper's Artifact Appendix (pp.19-20): "A commodity desktop machine, e.g., an x86-64 CPU with 8 cores and
+    16 GB of RAM"; "Python 3.13.9 is required", with matplotlib 3.9.2, numpy 2.1.3, pandas 2.2.3, web3 7.6.0,
+    requests 2.32.3, urllib3 2.2.3. E2 "[2 minutes]", E3 "[2 minutes]", E4 "[1 minutes]", E5 "[1 minutes]". Each
+    experiment's output "is consistent with" Table IV and V (E2), VI and VII (E3), VIII (E4) and IX (E5): "the data
+    under distribution of price deviations (USD) correspond to the second row of the table, and the data under
+    distribution of price deviation ratios correspond to the third row". The AEC row awards available, functional
+    and reproduced: https://secartifacts.github.io/ndss2026/results.
+
+    Tested: the six E2-E5 scripts, unmodified, run from their own directories as the appendix says, on the bundled
+    data_ae/eth_usd_honest_lists.csv (the 72,711 honest ETH/USD observation lists of Sec. IV-B2). Every printed
+    value is judged: 6 tables x (5 USD values + 5 ratios) = 60 cells, exact. The scripts use Decimal arithmetic
+    with fixed rounding, so the output is deterministic. A USD cell matches when the printed value equals the
+    paper's (2 dp). A ratio cell matches when the printed ratio (4 dp) times 100 equals the paper's percentage.
+
+    Excluded: E1 (it only draws Figure 4), E6 (ENS revenue case study, Table XI, "[80 minutes]" plus 7-Zip
+    extraction of a 65 MB split archive), Sec. VI-C's Aave example, the appendix sensitivity and BNB/USD tables,
+    and the prose maxima ("up to 120.86 USD ..."), which are the top of each distribution, not table cells. The
+    entry makes no claim about any of these.
+
+    Native, Linux instead of the authors' Windows. The command checks the archive's SHA-256 and that the six
+    scripts and the CSV equal the archive's bytes. uv provides CPython 3.13.9 and installs the appendix's numpy
+    2.1.3 and pandas 2.2.3 with their dependencies (python-dateutil 2.9.0.post0, pytz 2025.2, six 1.17.0,
+    tzdata 2025.2, resolved as of 2025-11-01), one hash-pinned wheel each. matplotlib, web3, requests and urllib3
+    are not imported by E2-E5 and are not installed. The checker is stdlib Python 3.
+
+    First capture on 2026-12-03: exit 0, 29 s wall including venv and package install (CPython 3.13.9 was already
+    in uv's store), 313696 KiB peak RSS (GNU time), 3 GiB memory cap with swap disabled. All 60 cells match:
+    t4..t9_cells_matched = 10 each.
+
+    An independent stdlib validator, with no pandas, re-derived every cell another way. It read the CSV with the
+    csv module and built Decimals from the raw strings. It checked that every list is sorted and that median ==
+    ob15. It derived the index-shift distributions from the paper's Eq. 3-5 with exact fractions. Rounded to 6 dp
+    as the artifact does, these reproduce all 11 probabilities of Table II; Table III matches at its printed
+    precision. It recomputed E(dP), U_max and their ratios for all 72,711 lists and selected the top fractions by
+    nearest rank. Exact probabilities and the artifact's rounded probabilities both give all 60 cells. It also
+    parsed Tables II-IX from the PDF text. All 32 checks passed. The checker rejected or scored NOT_REPRODUCED all 20 incomplete or
+    invalid fixtures, and accepted only the genuine output. The fixtures cover:
+    a missing or empty log, a missing stderr log, a Traceback or KeyError on stderr, a USD-only or ratio-only log,
+    swapped or duplicated blocks, a dropped, reordered or extra top fraction, a non-numeric or NaN value, one
+    altered USD or ratio cell, the wrong script's log, a truncated or missing CSV.
+
+    The literal run.command, parsed from this file, passed in a fresh download and extraction on 2026-12-03: exit 0,
+    28 s wall, 311320 KiB peak RSS, 394 MB working directory (archive, extraction, venv, captures). uv's managed
+    CPython 3.13.9 was already installed from the first capture. All nine outputs were byte-identical to the
+    first capture. Validator (32/32), all fixtures (parsed from this file) and a replay of every measure block
+    (6/6 REPRODUCED) re-confirmed. A corrupted archive, an edited scenario2_uncertainty.py and a CSV missing one
+    row each stopped the command before amber-chainlink/ was created. Baseline hashes below are from this run.
+
+    Prerequisites: Linux x86_64, POSIX shell, unzip, cmp, sha256sum, uv (it downloads CPython 3.13.9), Python 3 for
+    the checker, and network access to Zenodo, PyPI and uv's Python downloads. The experiments themselves are
+    offline.
+role: positive
+expected_verdict: REPRODUCED
+claims:
+- metric: t4_cells_matched
+  threshold: == 10
+  unit: table cells
+  source: 'Paper Sec. VI-A, Table IV (p.11), "Values of Byzantine-induced price deviation corresponding to the top
+    fractions of results under Scenario I''s inflation case": E(dP) 96.21, 70.09, 29.86, 14.02, 4.29 USD and E(dP)/Mori
+    2.99%, 2.65%, 1.23%, 0.55%, 0.17% at top fractions 0.005%, 0.01%, 0.1%, 1%, 10%. Artifact appendix E2.'
+  measurement_protocol: Run sec6_a_ae/scenario1_inflation.py unmodified from its directory on the bundled
+    eth_usd_honest_lists.csv, which must have 72,711 data rows. Its log must hold exactly one "distribution of price
+    deviations (USD)" block followed by one "distribution of price deviation ratios" block, each with the fractions
+    0.005%, 0.010%, 0.100%, 1.000%, 10.000% in that order and numeric values, and nothing on stderr matching
+    Traceback or Error. Count USD values equal to the paper's (2 dp) plus ratios whose value times 100 equals the
+    paper's percentage.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-chainlink/metrics.json
+    regex: '"t4_cells_matched": ([0-9]+)'
+- metric: t5_cells_matched
+  threshold: == 10
+  unit: table cells
+  source: 'Paper Sec. VI-A, Table V (p.11), Scenario I deflation: E(dP) 64.37, 50.81, 26.59, 13.00, 4.08 USD and 2.60%,
+    2.07%, 1.18%, 0.53%, 0.17%. Artifact appendix E2.'
+  measurement_protocol: As t4_cells_matched, for sec6_a_ae/scenario1_deflation.py and Table V.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-chainlink/metrics.json
+    regex: '"t5_cells_matched": ([0-9]+)'
+- metric: t6_cells_matched
+  threshold: == 10
+  unit: table cells
+  source: 'Paper Sec. VI-A, Table VI (p.11), Scenario II inflation: E(dP) 201.12, 199.14, 126.29, 37.60, 11.83 USD and
+    6.60%, 6.38%, 4.77%, 1.58%, 0.49%. Artifact appendix E3.'
+  measurement_protocol: As t4_cells_matched, for sec6_a_ae/scenario2_inflation.py and Table VI.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-chainlink/metrics.json
+    regex: '"t6_cells_matched": ([0-9]+)'
+- metric: t7_cells_matched
+  threshold: == 10
+  unit: table cells
+  source: 'Paper Sec. VI-A, Table VII (p.11), Scenario II deflation: E(dP) 198.00, 123.95, 71.06, 30.95, 10.35 USD and
+    6.12%, 4.78%, 2.85%, 1.29%, 0.43%. Artifact appendix E3.'
+  measurement_protocol: As t4_cells_matched, for sec6_a_ae/scenario2_deflation.py and Table VII.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-chainlink/metrics.json
+    regex: '"t7_cells_matched": ([0-9]+)'
+- metric: t8_cells_matched
+  threshold: == 10
+  unit: table cells
+  source: 'Paper Sec. VI-B, Table VIII (p.12), "Values of maximum uncertain price deviation corresponding to the top
+    fractions of results under Scenario I": Umax 192.05, 144.98, 66.63, 31.65, 11.61 USD and Umax/Mori 5.34%, 4.98%,
+    2.77%, 1.27%, 0.47%. Artifact appendix E4.'
+  measurement_protocol: As t4_cells_matched, for sec6_b_ae/scenario1_uncertainty.py and Table VIII.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-chainlink/metrics.json
+    regex: '"t8_cells_matched": ([0-9]+)'
+- metric: t9_cells_matched
+  threshold: == 10
+  unit: table cells
+  source: 'Paper Sec. VI-B, Table IX (p.12), Scenario II: Umax 337.66, 303.56, 209.55, 69.91, 22.68 USD and 11.10%,
+    9.58%, 7.45%, 2.89%, 0.94%. Artifact appendix E5.'
+  measurement_protocol: As t4_cells_matched, for sec6_b_ae/scenario2_uncertainty.py and Table IX.
+  expected_verdict: REPRODUCED
+  measure:
+    file: amber-chainlink/metrics.json
+    regex: '"t9_cells_matched": ([0-9]+)'
+run:
+  command: |
+    set -eu
+    echo '0cb831351b171dfd183e5031728af5de4a4e5587129437e0efe155301ac4038f  ../AE_458.zip' | sha256sum -c -
+    for f in data_ae/eth_usd_honest_lists.csv sec6_a_ae/scenario1_inflation.py sec6_a_ae/scenario1_deflation.py sec6_a_ae/scenario2_inflation.py \
+        sec6_a_ae/scenario2_deflation.py sec6_b_ae/scenario1_uncertainty.py sec6_b_ae/scenario2_uncertainty.py; do
+      unzip -p ../AE_458.zip "AE_458/$f" | cmp - "$f"
+    done
+    mkdir amber-chainlink
+    uv venv --quiet --python 3.13.9 amber-chainlink/venv
+    cat > amber-chainlink/requirements.txt <<'REQ'
+    numpy==2.1.3 --hash=sha256:5641516794ca9e5f8a4d17bb45446998c6554704d888f86df9b200e66bdcce56
+    pandas==2.2.3 --hash=sha256:f3a255b2c19987fbbe62a9dfd6cff7ff2aa9ccab3fc75218fd4b7530f01efa24
+    python-dateutil==2.9.0.post0 --hash=sha256:a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427
+    pytz==2025.2 --hash=sha256:5ddf76296dd8c44c26eb8f4b6f35488f3ccbf6fbbd7adee0b7262d43f0ec2f00
+    six==1.17.0 --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274
+    tzdata==2025.2 --hash=sha256:1a403fada01ff9221ca8044d701868fa132215d84beb92242d9acd2147f667a8
+    REQ
+    uv pip install --quiet --python amber-chainlink/venv/bin/python --only-binary=:all: --require-hashes -r amber-chainlink/requirements.txt
+    amber-chainlink/venv/bin/python -c 'import sys, numpy, pandas; print(sys.version.split()[0], numpy.__version__, pandas.__version__)' > amber-chainlink/versions.log
+    grep -qFx '3.13.9 2.1.3 2.2.3' amber-chainlink/versions.log
+    PY="$PWD/amber-chainlink/venv/bin/python"
+    for s in sec6_a_ae/scenario1_inflation sec6_a_ae/scenario1_deflation sec6_a_ae/scenario2_inflation sec6_a_ae/scenario2_deflation \
+        sec6_b_ae/scenario1_uncertainty sec6_b_ae/scenario2_uncertainty; do
+      (cd "${s%/*}" && "$PY" "${s#*/}.py") > "amber-chainlink/${s#*/}.log" 2>> amber-chainlink/run.stderr.log
+    done
+    python3 -I - amber-chainlink data_ae/eth_usd_honest_lists.csv <<'CHECK' > amber-chainlink/metrics.json
+    import json, pathlib, re, sys
+    from decimal import Decimal
+    d = pathlib.Path(sys.argv[1])
+    assert not re.search(r'Traceback|Error', (d / 'run.stderr.log').read_text()), 'error on stderr'
+    rows = sum(1 for _ in open(sys.argv[2])) - 1
+    assert rows == 72711, 'honest lists'  # Sec. VI: "each of the 72,711 observations lists"
+    PAPER = {  # Tables IV-IX (pp.11-12), top fractions 0.005%, 0.01%, 0.1%, 1%, 10%: USD row, ratio row in %
+        't4': ('scenario1_inflation', '96.21 70.09 29.86 14.02 4.29', '2.99 2.65 1.23 0.55 0.17'),
+        't5': ('scenario1_deflation', '64.37 50.81 26.59 13.00 4.08', '2.60 2.07 1.18 0.53 0.17'),
+        't6': ('scenario2_inflation', '201.12 199.14 126.29 37.60 11.83', '6.60 6.38 4.77 1.58 0.49'),
+        't7': ('scenario2_deflation', '198.00 123.95 71.06 30.95 10.35', '6.12 4.78 2.85 1.29 0.43'),
+        't8': ('scenario1_uncertainty', '192.05 144.98 66.63 31.65 11.61', '5.34 4.98 2.77 1.27 0.47'),
+        't9': ('scenario2_uncertainty', '337.66 303.56 209.55 69.91 22.68', '11.10 9.58 7.45 2.89 0.94'),
+    }
+    m = {'honest_lists': rows}
+    for t, (script, usd, pct) in PAPER.items():
+        text = (d / (script + '.log')).read_text()
+        blocks = re.split(r'^distribution of price deviation(?:s \(USD\)| ratios)$', text, flags=re.M)
+        assert len(blocks) == 3 and 'ratios' not in text.split('(USD)')[0], script + ' blocks'
+        vals = []
+        for b in blocks[1:]:
+            pairs = re.findall(r'^([0-9.]+%) +(\S+)$', b, re.M)
+            assert [f for f, _ in pairs] == ['0.005%', '0.010%', '0.100%', '1.000%', '10.000%'], script + ' fractions'
+            vals.append([Decimal(v) for _, v in pairs])
+        usd_got, ratio_got = vals
+        m[t + '_usd'], m[t + '_ratio'] = [str(v) for v in usd_got], [str(v) for v in ratio_got]
+        m[t + '_cells_matched'] = (sum(a == Decimal(b) for a, b in zip(usd_got, usd.split()))
+                                   + sum(a * 100 == Decimal(b) for a, b in zip(ratio_got, pct.split())))
+    print(json.dumps(m, sort_keys=True))
+    CHECK
+  outputs:
+  - amber-chainlink/versions.log
+  - amber-chainlink/scenario1_inflation.log
+  - amber-chainlink/scenario1_deflation.log
+  - amber-chainlink/scenario2_inflation.log
+  - amber-chainlink/scenario2_deflation.log
+  - amber-chainlink/scenario1_uncertainty.log
+  - amber-chainlink/scenario2_uncertainty.log
+  - amber-chainlink/run.stderr.log
+  - amber-chainlink/metrics.json
+baseline:
+  captured_on: '2026-12-03'
+  machine: AMD Ryzen 5 6600H (6 cores / 12 threads), 15166 MiB RAM; Ubuntu 24.04.4 x86_64, Linux 7.0.0-44-generic;
+    CPython 3.13.9 (uv 0.11.7), numpy 2.1.3, pandas 2.2.3; checker on Python 3.12.3
+  outputs:
+  - path: amber-chainlink/versions.log
+    sha256: 90b87c986ed1e73da394444403533c2b05e879ec0d04751c6ea6265bc8eb0724
+  - path: amber-chainlink/scenario1_inflation.log
+    sha256: a3b3197b9461d0844559477f6d36d4e3619bb27c972ab291accd2a737b615a39
+  - path: amber-chainlink/scenario1_deflation.log
+    sha256: 1de9e24f3c2798687ab117b922a0281809211cf5e5ddf62d3c4884faaf5d0001
+  - path: amber-chainlink/scenario2_inflation.log
+    sha256: e5dd80dd2b179e5d66b41ddad095219a5e7299a4395deeffb3ce0e458aa8e522
+  - path: amber-chainlink/scenario2_deflation.log
+    sha256: 891569d6b4487603c446f870a5dc75158ce059028be7a57dc3730c4906cf8e10
+  - path: amber-chainlink/scenario1_uncertainty.log
+    sha256: b4fb68d652b9b394711654b1da0a729aeb11c083c12f25d2fdc26649fd8857ca
+  - path: amber-chainlink/scenario2_uncertainty.log
+    sha256: 4c21681259da4e971dea4864e9f68d542530c9bc2072dba75e66ec2901748546
+  - path: amber-chainlink/run.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-chainlink/metrics.json
+    sha256: 185c14212df4aab78608876f064801f39d3065109655b8c14d13cddec458d24e
+  metrics:
+    honest_lists: 72711
+    t4_cells_matched: 10
+    t5_cells_matched: 10
+    t6_cells_matched: 10
+    t7_cells_matched: 10
+    t8_cells_matched: 10
+    t9_cells_matched: 10
+  bit_for_bit_expected: false
