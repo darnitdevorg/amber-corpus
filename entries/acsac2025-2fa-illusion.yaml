@@ -1,0 +1,364 @@
+# Verified subset: all eight shipped claim scripts, run unmodified on the bundled 50-website dataset. Judged: every
+# count cell the paper prints in Tables 2-9 (154 cells) and the six "Total" rows. The website observations themselves
+# (manual, Aug-Oct 2024) are not re-collected; see resources.notes.
+id: acsac2025-2fa-illusion
+title: 'The 2FA Illusion: Uncovering Weak Links of Web Account Access in the Wild'
+venue:
+  name: ACSAC
+  year: 2025
+paper:
+  url: https://reitermk.github.io/papers/2025/ACSAC.pdf
+  doi: 10.1109/ACSAC67867.2025.00060
+artifact:
+  url: https://github.com/k3coby/kmap4auth/tree/e57699d0523b579deda74294d07001f6004297e6
+  clone: |
+    git clone https://github.com/k3coby/kmap4auth.git artifact,
+    then `git -C artifact checkout e57699d0523b579deda74294d07001f6004297e6` and run run.command from inside artifact/.
+  ref_type: commit
+  ref: e57699d0523b579deda74294d07001f6004297e6
+  license: MIT
+badges:
+- available
+- functional
+- reproduced
+resources:
+  cpu_only: true
+  ram_gb: 1
+  disk_gb: 1
+  runtime_minutes: 1
+  docker: false
+  network_required: true
+  notes: |
+    Artifact, infrastructure/README.txt at the pinned commit:
+    - "This artifact does not require special infrastructure beyond standard Python 3.8+ execution environment."
+    - "Standard library only (no external packages required)"
+    - "Tested on Ubuntu 22.04 and Google Colab (CPU)"
+    README.txt maps claims/claim1..8/run.sh to paper Tables 2-9. Badge: https://secartifacts.github.io/acsac2025/results
+    lists the artifact as "reproducible" (IEEE "Code Reproducible"; recorded here as available, functional, reproduced,
+    following acsac2025-csd-jwt-sizes). The pin is the repository HEAD and the later of its two commits (2025-09-27);
+    it adds the infrastructure/ and claims/*/expected/ files. The paper copy is the authors' (sha256
+    4b421964f0ef4a4430d4f821758bcde002f9ea33486ef0d515dbd09cf44ccf46, 15 pages). PDF page n is printed page 657+n.
+
+    What the paper measures: for each of 50 websites the authors recorded, by hand, which factors grant account
+    access with 1FA and 2FA enabled and which reset the password (A authenticator app, E email code/link, K passkey,
+    P password, Q security questions, S SMS/voice; artifact/data.csv, one row per site). Tables 2-5 count the distinct
+    sufficient patterns per site (X<=..., P<=...) and how many sites require each factor combination (X=>..., P=>...).
+    Tables 6 and 8 rewrite each site's access rule with P replaced by its password-reset rule and minimise it
+    (Karnaugh map). Tables 7 and 9 give the share of sites an attacker holding a factor set can enter, without and with
+    password reset. Denominators: 49 sites with 1FA (T2, T6, T7), 48 with a 1FA password reset (T3), 33 with 2FA
+    (T4, T5, T8, T9).
+
+    Tested: the eight shipped claims/claimN/run.sh, unmodified, in order. claim5-8 each first run kmap_simplify.py,
+    which writes the untracked artifact/data_with_kmap.csv; it is copied into amber-kmap/. Not tested: the data
+    collection itself (manual observation of live websites, not re-measurable), Table 1 (symbols), Table 10 (site
+    categories), percentages that appear only in the prose, the authors' tools/compare_tables.py (it compares the
+    outputs with the authors' own LaTeX, not with the paper) and the Colab notebook. The abstract's "half of account
+    lockouts can be resolved through email alone" cites Amft et al. [6]; it is not this paper's result.
+
+    Comparison rule (frozen with every claim and threshold before the first run, from the paper alone): a paper cell
+    matches when the artifact prints the same factor pattern (order-free: a set of AND-terms, or a set of factors)
+    with the same integer count. Every paper percentage equals count / denominator rounded half-up to 1 dp, so the
+    count carries it; in Tables 7 and 9 the artifact's printed percentage must also equal count / denominator. A
+    "0.0%" cell without a count is count 0; "-" cells are not cells. The artifact also prints rows the paper leaves
+    out (e.g. supersets in the Table 3 necessity list); those are parsed and must be well-formed but are not judged.
+    Before the run, every one of the 154 paper cells already equalled the authors' shipped claims/*/expected/output.txt,
+    so no cell was excluded.
+
+    Native, no Docker, no venv, no third-party packages: the command needs git, bash and python3 >= 3.8 (3.12.3
+    tested). network_required covers only the clone; the run is offline and has no randomness.
+
+    First run on 2026-12-03, fresh clone, under a systemd scope with MemoryMax=1G and swap off, timeout 600 s: exit 0
+    in 1.57 s wall, 13976 KiB peak RSS (GNU time), all stderr logs empty, no tracked file changed. All nine values
+    equalled their frozen thresholds. All eight claimN.log files are byte-identical to the authors' shipped
+    claims/claimN/expected/output.txt.
+
+    Independent validator (27/27 checks). It shares no code with the artifact or the checker:
+    - It re-extracts the paper cells with pdftotext -raw on whole pages (the checker's values came from -layout
+      column crops) and gets the same 154 cells.
+    - It parses the authors' LaTeX tables. These equal the PDF except for one row that the shipped TABLE4.tex lacks:
+      X=>K|P, 93.9% (31). The PDF prints that row, and the prose says "93.9% require users to present either a valid
+      password or passkey". The artifact prints [K][P]: 31, and the row is judged like any other.
+    - It recomputes every table from the raw data.csv by exhaustive truth tables over all 64 factor subsets:
+      - sufficiency patterns as the minimal true sets;
+      - necessity as "no access with every factor outside C";
+      - K-map tables through access = base(F) or (reset(F) and base(F + P)), never calling the artifact's
+        Karnaugh/Quine-McCluskey code.
+    - It reproduces all 154 cells and 6 totals.
+    - It checks all 203 printed artifact rows (not only the paper's) against the truth tables.
+    - It recomputes metrics.json.
+
+    The literal run.command, parsed from this YAML, passed again from a second fresh clone under the same limits: exit 0
+    in 1.48 s wall, 14136 KiB peak RSS, about 0.6 MB on disk. All 19 outputs were byte-identical to the first run, and
+    the validator passed 27/27 again. Checker tests on the fresh output:
+    - 32 incomplete or invalid inputs were rejected or judged NOT_REPRODUCED: missing, empty or truncated logs; a
+      cut section; text on stderr; missing, wrong or swapped headers; a blank or garbage line; dropped, duplicated,
+      relabelled, altered, non-integer or negative rows; a conjunction in a necessity row; a percentage inconsistent
+      with its count; a dropped w/-reset column; sections that disagree; a broken total.
+    - One deliberate control, an altered row the paper does not print, is accepted, as designed.
+    - A wrong commit, an edited data.csv, an edited analyzer and an edited claim script each stop the command before
+      amber-kmap/ is created.
+    - scripts/run_entry.py (#45) judges both the recorded baseline and the fresh output directory REPRODUCED on all nine
+      claims, and a metrics.json with one altered value NOT_REPRODUCED.
+    The baseline below is from this fresh literal-command capture, not from the authors' shipped outputs. The analysis
+    is deterministic, but the artifact does not claim bit-reproducibility, so bit_for_bit_expected stays false.
+role: positive
+expected_verdict: REPRODUCED
+claims:
+- metric: t2_cells_matched
+  threshold: == 21
+  unit: Table 2 cells (of 21)
+  source: Paper Table 2, "Single-factor authentication access patterns of 49 (out of 50) websites", p.664
+  measurement_protocol: 'claims/claim1/run.sh prints the 1FA sufficiency and necessity lists. Count the paper''s 9
+    sufficiency rows (X<=P 27, X<=K|P 10, ..., X<=S 1) and 12 necessity rows (X=>E|K|P|S 49, ..., X=>S 1) that appear
+    in amber-kmap/claim1.log with the same pattern and count. Both header lines must be present, every row well formed
+    and unique, stderr empty.'
+  expected_verdict: REPRODUCED
+  notes: At 55.1% of 1FA sites the password is the only way in; 98.0% accept a password.
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"t2_cells_matched": ([0-9]+)'
+- metric: t3_cells_matched
+  threshold: == 14
+  unit: Table 3 cells (of 14)
+  source: Paper Table 3, "Password reset/recovery patterns of 48 (out of 50) websites" (1FA), p.664
+  measurement_protocol: 'claims/claim2/run.sh prints the Reset1FA sufficiency and necessity lists. Count the paper''s
+    6 sufficiency rows (P<=E|S 22, P<=E 18, P<=A|E|S 3, P<=S 3, P<=A|S 1, P<=E&Q 1) and 8 necessity rows (P=>A|E|S 48,
+    ..., P=>Q 1) found in amber-kmap/claim2.log with the same pattern and count. The artifact''s 6 extra necessity
+    supersets are parsed, not judged.'
+  expected_verdict: REPRODUCED
+  notes: 45.8% of these sites reset the password with either E or S; 91.7% require E or S for a reset.
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"t3_cells_matched": ([0-9]+)'
+- metric: t4_cells_matched
+  threshold: == 25
+  unit: Table 4 cells (of 25)
+  source: Paper Table 4, "Two-factor authentication access patterns of 33 (out of 50) websites", p.665
+  measurement_protocol: 'claims/claim3/run.sh prints the 2FA sufficiency and necessity lists. Count the paper''s 13
+    sufficiency rows (X<=(A&P)|(P&S) 5, ..., X<=(E&P)|K|(P&S) 1) and 12 necessity rows (X=>A|E|K|S 33, X=>K|P 31, ...,
+    X=>E 1) found in amber-kmap/claim3.log with the same pattern and count.'
+  expected_verdict: REPRODUCED
+  notes: Only 57.6% of 2FA sites require a password; 93.9% require P or K. The X=>K|P row is in the PDF but not in the
+    authors' TABLE4.tex (resources.notes).
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"t4_cells_matched": ([0-9]+)'
+- metric: t5_cells_matched
+  threshold: == 17
+  unit: Table 5 cells (of 17)
+  source: Paper Table 5, "Password reset/recovery patterns of 33 (out of 50) websites" (2FA), p.665
+  measurement_protocol: 'claims/claim4/run.sh prints the Reset2FA sufficiency and necessity lists. Count the paper''s
+    10 sufficiency rows (P<=E 10, ..., P<=A|S 1) and 7 necessity rows (P=>A|E|S 33, ..., P=>S 4) found in
+    amber-kmap/claim4.log with the same pattern and count.'
+  expected_verdict: REPRODUCED
+  notes: 30.3% of 2FA sites reset the password with E alone.
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"t5_cells_matched": ([0-9]+)'
+- metric: t6_cells_matched
+  threshold: == 9
+  unit: Table 6 cells (of 9)
+  source: Paper Table 6, "Simplified 1FA access patterns of 49 (out of 50) websites", p.666
+  measurement_protocol: 'claims/claim5/run.sh runs kmap_simplify.py (P replaced by the 1FA reset rule, then minimised)
+    and prints the Kmap1FA sufficiency list. Count the paper''s 9 rows (X<=E 14, X<=E|S 13, X<=E|K|S 11, ..., X<=E&Q 1)
+    found in amber-kmap/claim5.log with the same pattern and count.'
+  expected_verdict: REPRODUCED
+  notes: Once P is replaced by its reset rule, 28.6% of 1FA sites are open to E alone (X<=E).
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"t6_cells_matched": ([0-9]+)'
+- metric: t7_cells_matched
+  threshold: == 22
+  unit: Table 7 cells (of 22)
+  source: Paper Table 7, share of the 49 1FA sites a user with a factor set can access, w/o and w/ P reset, p.666
+  measurement_protocol: 'claims/claim6/run.sh prints factor_analyzer.py''s two sections ("Factors: woReset" and
+    "Factors: woReset: wReset"). Count the paper''s 13 w/o-reset cells ({P,S} 49, {P,A} 48, {P,E} 48, {P} 48,
+    {A,E,K,S} 22, ..., {A} 0) and 9 w/-reset cells ({A,E,K,S} 48, {E,K} 44, {E} 44, ..., {A} 4) found in
+    amber-kmap/claim6.log with the same set and count; each printed percentage must equal count / 49 (1 dp, half-up)
+    and a set printed in both sections must agree.'
+  expected_verdict: REPRODUCED
+  notes: Email access alone opens 16.3% of 1FA accounts directly and 89.8% via password reset.
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"t7_cells_matched": ([0-9]+)'
+- metric: t8_cells_matched
+  threshold: == 18
+  unit: Table 8 cells (of 18)
+  source: Paper Table 8, "Simplified 2FA access patterns of 33 (out of 50) websites", p.667
+  measurement_protocol: 'claims/claim7/run.sh runs kmap_simplify.py and prints the Kmap2FA sufficiency list. Count the
+    paper''s 18 rows (X<=(A&E)|(E&S)|K 4, ..., X<=S 1) found in amber-kmap/claim7.log with the same pattern and count.'
+  expected_verdict: REPRODUCED
+  notes: The most common simplified 2FA pattern is X<=(A&E)|(E&S)|K, at 12.1% (4 of 33).
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"t8_cells_matched": ([0-9]+)'
+- metric: t9_cells_matched
+  threshold: == 28
+  unit: Table 9 cells (of 28)
+  source: Paper Table 9, share of the 33 2FA sites a user with a factor set can access, w/o and w/ P reset, p.667
+  measurement_protocol: 'claims/claim8/run.sh prints factor_analyzer.py''s two sections for 2FA vs Kmap2FA. Count the
+    paper''s 17 w/o-reset cells ({P,A,E,S} 33, {P,A,S} 32, ..., {A,E,K,S} 14, ..., S/E/A 0) and 11 w/-reset cells
+    ({A,E,K,S} 33, {A,E,K} 29, ..., {A} 2) found in amber-kmap/claim8.log with the same set and count; percentages
+    must equal count / 33 (1 dp, half-up) and sets printed in both sections must agree.'
+  expected_verdict: REPRODUCED
+  notes: '{A,E,K,S} (the paper''s M+) reaches 42.4% of 2FA accounts directly and 100% via password reset.'
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"t9_cells_matched": ([0-9]+)'
+- metric: totals_matched
+  threshold: == 6
+  unit: Total rows (of 6)
+  source: Paper Tables 2, 3, 4, 5, 6 and 8, "Total 100.0% (n)" rows (49, 48, 33, 33, 49, 33), pp.664-667
+  measurement_protocol: 'For each of the six sufficiency lists, the sum of all counts the artifact prints (paper rows or
+    not) must equal the paper''s Total; counts the lists whose sum does.'
+  expected_verdict: REPRODUCED
+  notes: Guards against an artifact list that matches every paper row but carries extra or missing sites.
+  measure:
+    file: amber-kmap/metrics.json
+    regex: '"totals_matched": ([0-9]+)'
+run:
+  command: |
+    set -eu
+    test "$(git rev-parse HEAD)" = e57699d0523b579deda74294d07001f6004297e6
+    git diff --quiet HEAD --
+    mkdir amber-kmap
+    python3 -V > amber-kmap/versions.log
+    for i in 1 2 3 4 5 6 7 8; do
+      bash claims/claim$i/run.sh > amber-kmap/claim$i.log 2> amber-kmap/claim$i.stderr.log
+    done
+    cp artifact/data_with_kmap.csv amber-kmap/
+    python3 -I - amber-kmap <<'PYTHON' > amber-kmap/metrics.json
+    import json, pathlib, re, sys
+    from decimal import Decimal, ROUND_HALF_UP
+    root = pathlib.Path(sys.argv[1])
+    PAPER = {  # paper Tables 2-9, pp.664-667: pattern -> count (s sufficiency, n necessity, wo/w factor sets w/o, w/ reset)
+        '2s': '[P]:27 [K][P]:10 [E][K][P]:2 [E][K][P][S]:2 [E][P]:2 [E][P][S]:2 [P][S]:2 [K][P][S]:1 [S]:1',
+        '2n': '[E][K][P][S]:49 [E][K][P]:41 [K][P][S]:41 [K][P]:37 [E][P][S]:34 [P][S]:30 [E][P]:29 [P]:27 [E][K][S]:1 [E][S]:1 [K][S]:1 [S]:1',
+        '3s': '[E][S]:22 [E]:18 [A][E][S]:3 [S]:3 [A][S]:1 [EQ]:1',
+        '3n': '[A][E][S]:48 [E][S]:44 [E]:19 [A][Q][S]:5 [A][S]:4 [Q][S]:4 [S]:3 [Q]:1',
+        '4s': '[AP][PS]:5 [AP]:4 [AP][EP][PS]:4 [AP][K][PS]:4 [AK][AP][KS][PS]:3 [AP][EP][K][PS]:3 [PS]:3 [EP][PS]:2 [AE][AK][AP][ES][KS][PS]:1 [AP][AS][EP][ES][K][PS]:1 [AP][K]:1 [EP]:1 [EP][K][PS]:1',
+        '4n': '[A][E][K][S]:33 [K][P]:31 [A][K][S]:21 [P]:19 [A][S]:16 [A][E][K]:6 [E][S]:6 [A][E]:5 [A]:4 [K][S]:3 [S]:3 [E]:1',
+        '5s': '[E]:10 [E][S]:7 [AE][AS]:4 [AE][ES]:4 [ES]:2 [S]:2 [AE]:1 [AE][AS][ES]:1 [A][E][S]:1 [A][S]:1',
+        '5n': '[A][E][S]:33 [E][S]:31 [A][E]:22 [E]:17 [A][S]:15 [A]:5 [S]:4',
+        '6s': '[E]:14 [E][S]:13 [E][K][S]:11 [E][K]:3 [S]:3 [A][E][S]:2 [A][E][K][S]:1 [A][S]:1 [EQ]:1',
+        '7wo': '[PS]:49 [AP]:48 [EP]:48 [P]:48 [AEKS]:22 [EK]:19 [E]:8 [AKS]:20 [KS]:20 [S]:8 [AK]:15 [K]:15 [A]:0',
+        '7w': '[AEKS]:48 [EK]:44 [E]:44 [AKS]:34 [KS]:34 [S]:31 [AK]:18 [K]:15 [A]:4',
+        '8s': '[AE][ES][K]:4 [AE]:3 [AE][AS]:3 [ES]:3 [E]:3 [AE][AK][ES][KS]:2 [AE][AS][ES][K]:2 [AE][AS][K]:2 [AE][S]:2 [AE][AK][S]:1 [AE][ES]:1 [AK][ES][KS]:1 [A][E][S]:1 [A][S]:1 [E][K][S]:1 [E][S]:1 [K][S]:1 [S]:1',
+        '9wo': '[AEPS]:33 [APS]:32 [EPS]:28 [PS]:27 [AP]:26 [EP]:12 [AEKS]:14 [AEK]:14 [EKS]:14 [AKS]:14 [AK]:14 [EK]:10 [KS]:14 [K]:10 [S]:0 [E]:0 [A]:0',
+        '9w': '[AEKS]:33 [AEK]:29 [EKS]:27 [AKS]:23 [AK]:16 [EK]:15 [KS]:20 [K]:10 [S]:9 [E]:6 [A]:2',
+    }
+    TOTAL = {'2': 49, '3': 48, '4': 33, '5': 33, '6': 49, '8': 33}
+    DEN = dict(TOTAL, **{'7': 49, '9': 33})
+    COL = {'2': '1FA', '3': 'Reset1FA', '4': '2FA', '5': 'Reset2FA', '6': 'Kmap1FA', '8': 'Kmap2FA'}
+    terms = lambda p: frozenset(frozenset(g) for g in re.findall(r'\[([A-Z]+)\]', p))
+    pct = lambda c, t: str((Decimal(100 * c) / DEN[t]).quantize(Decimal('0.1'), ROUND_HALF_UP))
+    out, seen = {}, set()  # out: (table + block) -> {pattern: count}
+    for i, t in enumerate('23456789', 1):
+        assert (root / f'claim{i}.stderr.log').read_text() == '', f'claim{i} wrote to stderr'
+        lines = (root / f'claim{i}.log').read_text().split('\n')
+        assert lines.pop() == '', f'claim{i}.log truncated'
+        fa = '1FA' if t == '7' else '2FA'
+        want = ([f'Table {t} ({COL[t]} sufficiency):'] + [f'Table {t} ({COL[t]} necessity):'] * (t in '2345') if t not in '79'
+                else [f'Table {t} ({fa} vs Kmap{fa} factor sets):', 'Factors: woReset', '=======', 'Factors: woReset: wReset'])
+        assert [l for l in lines if l[:1] not in '[{'] == want, f'claim{i}.log headers'
+        block = None
+        for l in lines:
+            if l in want:
+                block = {'Factors: woReset': 'wo', 'Factors: woReset: wReset': 'ww', '=======': 'sep'}.get(l, 'n' if 'necessity' in l else 's' if 'sufficiency' in l else None)
+                continue
+            if block in ('s', 'n'):
+                m = re.fullmatch(r'((?:\[[A-Z]+\])+): ([0-9]+)', l)
+                assert m and (block == 's' or all(len(g) == 1 for g in terms(m[1]))), f'claim{i}.log row {l!r}'
+                key, rows = terms(m[1]), {t + block: int(m[2])}
+            else:
+                m = re.fullmatch(r'\{([A-Z](?:, [A-Z])*)\}: ([0-9.]+)% \(([0-9]+)\)(?:; ([0-9.]+)% \(([0-9]+)\))?', l)
+                assert block in ('wo', 'ww') and m and (m[4] is None) == (block == 'wo'), f'claim{i}.log row {l!r}'
+                assert m[2] == pct(int(m[3]), t) and (m[4] is None or m[4] == pct(int(m[5]), t)), f'claim{i}.log pct {l!r}'
+                key, rows = frozenset([frozenset(m[1].replace(', ', ''))]), {t + 'wo': int(m[3])}
+                if m[4] is not None:
+                    rows[t + 'w'] = int(m[5])
+            assert (t, block, key) not in seen, f'claim{i}.log duplicate {l!r}'
+            seen.add((t, block, key))
+            for b, c in rows.items():  # a set listed in both woReset sections must agree
+                assert out.setdefault(b, {}).setdefault(key, c) == c, f'claim{i}.log inconsistent {l!r}'
+    metrics = {f't{t}_cells_matched': 0 for t in '23456789'}
+    for b, cells in PAPER.items():
+        assert out.get(b), f'missing block {b}'
+        metrics[f't{b[0]}_cells_matched'] += sum(out[b].get(terms(p)) == int(c) for p, c in (x.split(':') for x in cells.split()))
+    metrics['totals_matched'] = sum(sum(out[t + 's'].values()) == n for t, n in TOTAL.items())
+    print(json.dumps(metrics, sort_keys=True))
+    PYTHON
+  outputs:
+  - amber-kmap/versions.log
+  - amber-kmap/claim1.log
+  - amber-kmap/claim1.stderr.log
+  - amber-kmap/claim2.log
+  - amber-kmap/claim2.stderr.log
+  - amber-kmap/claim3.log
+  - amber-kmap/claim3.stderr.log
+  - amber-kmap/claim4.log
+  - amber-kmap/claim4.stderr.log
+  - amber-kmap/claim5.log
+  - amber-kmap/claim5.stderr.log
+  - amber-kmap/claim6.log
+  - amber-kmap/claim6.stderr.log
+  - amber-kmap/claim7.log
+  - amber-kmap/claim7.stderr.log
+  - amber-kmap/claim8.log
+  - amber-kmap/claim8.stderr.log
+  - amber-kmap/data_with_kmap.csv
+  - amber-kmap/metrics.json
+baseline:
+  captured_on: '2026-12-03'
+  machine: AMD Ryzen 5 6600H (6 cores / 12 threads), 15166 MiB RAM; Ubuntu 24.04.4 x86_64, Linux 7.0.0-44-generic;
+    Python 3.12.3
+  outputs:
+  - path: amber-kmap/versions.log
+    sha256: 5b3e43dc38ca01e3f5a7854ba50d4330864b0c1e0f646650b2c78cf072acc366
+  - path: amber-kmap/claim1.log
+    sha256: 0abc09cbf305f8d57b332fde43d1fdc996b55153b1124c4e795631bfb3c3e6fe
+  - path: amber-kmap/claim1.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-kmap/claim2.log
+    sha256: d7ccbbf1b8b2353436c634111117e98566ee1c14b792b1e274fad9889fe66517
+  - path: amber-kmap/claim2.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-kmap/claim3.log
+    sha256: e261b0a908760934c78b3adcea706f80d6b2872df1d5df83a764acb4c71eee8c
+  - path: amber-kmap/claim3.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-kmap/claim4.log
+    sha256: f4eceeab3a72d3c14d008d1a64d17153cd1e3adb49750b3066d72e002d8f8b9f
+  - path: amber-kmap/claim4.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-kmap/claim5.log
+    sha256: ef534760b6750fe64a997f20001b58bb2ca6b380c8f7d5d8d3f9c67a805a99f7
+  - path: amber-kmap/claim5.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-kmap/claim6.log
+    sha256: 35b06f816a317a8af1f1b5cb3917e2f2d1218ccb7d1c46cfff6ee77e95ae06ec
+  - path: amber-kmap/claim6.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-kmap/claim7.log
+    sha256: f89099221a49608fc4e8dd083561601f253118da9bd4d70513c2a2a20c83617e
+  - path: amber-kmap/claim7.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-kmap/claim8.log
+    sha256: 7aa9a2c58bef8fe161f5f58aa2ab704cf6925030bb911713a2f0c619b1cba451
+  - path: amber-kmap/claim8.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-kmap/data_with_kmap.csv
+    sha256: acc83939abc8e6b0dbfa1c04f56fd6a8868726ac16daba2a87700270894d07e7
+  - path: amber-kmap/metrics.json
+    sha256: 49bc78203790e803548c1458e8cbeff97e37ffe6370e0811789546f6c232e032
+  metrics:
+    t2_cells_matched: 21
+    t3_cells_matched: 14
+    t4_cells_matched: 25
+    t5_cells_matched: 17
+    t6_cells_matched: 9
+    t7_cells_matched: 22
+    t8_cells_matched: 18
+    t9_cells_matched: 28
+    totals_matched: 6
+  bit_for_bit_expected: false
