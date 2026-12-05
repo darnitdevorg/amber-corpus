@@ -1,0 +1,281 @@
+# Verified subset: the practitioner survey of Sec. V (artifact claim 3): the authors' survey_script.py and their
+# Wilcoxon notebook, run unmodified on the bundled responses. Judged: the UP.1 demographics, the Keras safe_mode and
+# PyTorch weights_only perception shifts (UP.2), the two Wilcoxon signed-rank tests, and the UP.3 hub question. The
+# vulnerability PoCs, the Hugging Face scanner tests and the figures are not part of this entry; see resources.notes.
+id: sp2026-ml-model-loading-survey
+title: On the (In)Security of Loading Machine Learning Models
+venue:
+  name: IEEE S&P
+  year: 2026
+paper:
+  url: https://arxiv.org/abs/2509.06703v3
+  doi: ''
+artifact:
+  url: https://github.com/necst/security-model-sharing/tree/7fb2512617baf4eb2871aa8eea1e33a6590efac4
+  clone: |
+    git clone https://github.com/necst/security-model-sharing.git artifact,
+    then `git -C artifact checkout 7fb2512617baf4eb2871aa8eea1e33a6590efac4` and run run.command from inside artifact/.
+    The evaluated snapshot is Zenodo 10.5281/zenodo.19224108 (artifacts.zip, sha256
+    1334f8fabdc6652289db2ab42c294060708910b38a6f307cc655b171c66d7ceb). It is byte-identical to this commit
+    except for README.md, which gained a 4-line award note.
+  ref_type: commit
+  ref: 7fb2512617baf4eb2871aa8eea1e33a6590efac4
+  license: CC-BY-4.0 (Zenodo record; the GitHub mirror has no license file)
+badges:
+- available
+- functional
+- reproduced
+resources:
+  cpu_only: true
+  ram_gb: 1
+  disk_gb: 1
+  runtime_minutes: 5
+  docker: false
+  network_required: true
+  notes: |
+    Artifact metadata (artifact_metadata.toml in the Zenodo record):
+    - "The artifact consists of standalone Python scripts for parsing survey results, generating plots, and
+      proof-of-concept exploit demonstrations. It does not require any public or specialized infrastructure,
+      distributed systems, or large-scale compute resources."
+    - claim3 = "The provided raw responses and analysis artifacts reproduce the reported survey statistics, plots, and
+      Wilcoxon perception-shift results", script3 = "/survey".
+    survey/README.md: "Python 3.9+ (recommended)", packages pandas, matplotlib and scipy ("for the Wilcoxon notebook").
+    Badges: https://secartifacts.github.io/sp2026/results ("available, functional, reproduced"). The artifact also
+    received the S&P 2026 Distinguished Artifact Award.
+
+    Paper: arXiv 2509.06703v3 (12 Mar 2026), Sec. V "Survey on User Perception (RQ3)". The secartifacts row has no
+    paper link, and the IEEE version is not open access, so v3 is the reference text.
+
+    Tested: survey/survey_script.py (the descriptive statistics) and every code cell of
+    survey/wilcoxon_perception_test.ipynb (the paired Wilcoxon tests), unmodified, on the bundled 62-response CSV.
+    The notebook's cells run in order in one Python namespace. Its first cell is the shell line
+    "!pip install pandas numpy scipy", which is skipped because the venv already provides those packages.
+
+    How each claim compares paper and run:
+    - Rounding is half-up to the paper's displayed precision.
+    - Percentages are recomputed as exact k/n from the printed counts. The script's own 2-dp print must equal k/n.
+      The base of "85.5%" (all 62 responses) is not printed, so the checker counts the CSV records itself.
+    - Means use the full printed float.
+    - p-values use the paper's significant figures (3.14e-9, 0.0054) and |r| uses 2 dp.
+    Claims, thresholds and rules were frozen from the paper before the first run.
+
+    Not judged:
+    - The "remaining 11 (20.7%)" other fields in UP.1. The artifact does not print it, and 11/53 = 20.75%, which is
+      20.8 half-up; the paper's 20.7 equals 100 - 62.3 - 17.0. The count of 11 is confirmed by the validator below.
+    - The total of 62. It is not printed; the validator counts it.
+    - Figure 1 (plot_survey.py boxplot).
+    - Sec. IV vulnerabilities KV1-KV3 and SV1-SV3. Each runs in a Docker image with a vulnerable Keras, TensorFlow or
+      skops version.
+    - Sec. IV-C / Table 3 Hugging Face scanner tests (they upload models to the live Hub).
+    - Appendix B / Figure 2 Keras version adoption (BigQuery export, plot only).
+
+    Native, no Docker or Jupyter.
+    - Prerequisites: Linux x86_64, git, python3.12 with venv, python3, network access to PyPI.
+    - run.command builds a Python 3.12 venv with pip --require-hashes from five wheels. pandas 3.0.1 is the authors'
+      survey/docker pin. The authors do not pin scipy; the notebook calls wilcoxon(..., method="asymptotic") and reads
+      .zstatistic, which need SciPy >= 1.15, so scipy is pinned to 1.16.3 (their notebook ran on Python 3.13).
+    - The analysis is offline and deterministic.
+
+    First run, 2026-12-05, in a fresh clone under a 1 GiB memory cap with swap off and a 900 s timeout: exit 0 in
+    28 s wall (mostly pip), 127 MiB peak RSS, empty stderr. All five values equalled their frozen thresholds.
+    run.log is byte-identical to the "Expected outputs" block of survey/README.md. wilcoxon.log equals the
+    notebook's saved stdout (p = 3.1390756701183458e-09, |r| = 0.8734689791879572; p = 0.00541365208079256,
+    |r| = 0.42414899040559606).
+
+    Independent validator (42/42 checks, standard library only):
+    - It reads the CSV with the csv module and finds columns by question text. The repeated comfort questions are
+      mapped by form order, confirmed from the snippet images in the survey form PDF.
+    - It recounts every value: 62 / 53 / 33 / 9 / 11, with single-choice areas, so ML/AI and cybersecurity are
+      disjoint. Multi-select concern answers are split on commas instead of substring-matched.
+    - It recomputes the Wilcoxon tests by hand (signed ranks, average ranks for ties, tie-corrected normal
+      approximation, no continuity correction, r = z / sqrt(n_eff)) and gets N_eff 46 and 43, with p and r equal to
+      scipy's within 1e-12.
+    - It re-extracts every paper number from the PDF text and confirms the checker's embedded constants equal them.
+
+    The literal run.command, parsed from this YAML, passed again from a second fresh clone with no pip cache:
+    exit 0 in 27 s wall, 127 MiB peak RSS, about 302 MB on disk with the venv. All six outputs were byte-identical
+    to the first run.
+
+    Checker tests:
+    - 28 incomplete or invalid inputs were rejected:
+      - missing, empty or truncated logs
+      - a Traceback or warning on stderr
+      - a missing completion marker or filter line
+      - a missing, duplicated or reordered Wilcoxon block
+      - a missing or duplicated survey block
+      - non-numeric counts or means
+      - counts inconsistent with their printed percentages or bases
+      - a merged block, an extra or missing CSV record, a missing output directory
+    - 7 value alterations with intact structure were written to metrics.json and judged NOT_REPRODUCED.
+    - A wrong commit, an edited survey script, an edited CSV and a pre-existing amber-mlloading/ each stop the
+      command before the venv is built.
+role: positive
+expected_verdict: REPRODUCED
+claims:
+- metric: up1_values_matched
+  threshold: == 7
+  unit: UP.1 values (of 7)
+  source: 'Paper Sec. V, UP.1 Demographics: "53 (85.5%) reported experience loading or sharing ML models ... 33 (62.3%)
+    listed ML or AI ... 9 (17.0%) selected cybersecurity ... The average self-assessed expertise in ML was 3.47"'
+  measurement_protocol: 'survey_script.py keeps the rows whose "Have you ever loaded ..." answer is Yes. It prints that
+    count, the cybersecurity and ML/AI counts among them, and the mean of the 1-5 expertise answers. Compared: the
+    counts 53, 33 and 9 exactly; 53/62, 33/53 and 9/53 to 1 dp half-up; the mean to 2 dp.'
+  expected_verdict: REPRODUCED
+  notes: The 53 participants all later results are restricted to.
+  measure:
+    file: amber-mlloading/metrics.json
+    regex: '"up1_values_matched": ([0-9]+)'
+- metric: keras_safe_mode_values_matched
+  threshold: == 7
+  unit: Keras safe_mode values (of 7)
+  source: 'Paper Sec. V, UP.2 "Keras safe_mode": "average comfort levels grow from 4.5/10 with safe_mode=False to 7.8/10
+    with safe_mode=True ... concerns about arbitrary code execution decreased from 44 (83%) to 8 (15.1%), half of
+    whom identified cybersecurity as their primary area of expertise"'
+  measurement_protocol: 'Mean 1-10 comfort for the two Keras snippets (form Q4 and Q6) among the 53, to 1 dp. The
+    number of the 53 whose concern answer contains "Arbitrary code execution" (Q5 and Q7), exactly, and as a share of
+    53 at the paper''s precision (0 and 1 dp). Two times the cybersecurity count among the safe_mode=True concerns
+    must equal 8.'
+  expected_verdict: REPRODUCED
+  notes: The central RQ3 finding, that a security-named flag raises perceived safety.
+  measure:
+    file: amber-mlloading/metrics.json
+    regex: '"keras_safe_mode_values_matched": ([0-9]+)'
+- metric: torch_weights_only_values_matched
+  threshold: == 6
+  unit: PyTorch weights_only values (of 6)
+  source: 'Paper Sec. V, UP.2 "PyTorch weights_only": "the average comfort level grew from 5.9 to 7.0 ... decreased ...
+    from 28 (52.8%) to 13 (24.5%)"'
+  measurement_protocol: Same as keras_safe_mode_values_matched for the two PyTorch snippets (form Q8 / Q9 and Q10 / Q11).
+  expected_verdict: REPRODUCED
+  notes: The smaller of the two perception shifts.
+  measure:
+    file: amber-mlloading/metrics.json
+    regex: '"torch_weights_only_values_matched": ([0-9]+)'
+- metric: wilcoxon_values_matched
+  threshold: == 6
+  unit: Wilcoxon values (of 6)
+  source: 'Paper Sec. V, "Statistical Validation of the Observed Effects": "safe_mode=True ... (p = 3.14 x 10^-9, |r| =
+    0.87) ... weights_only=True (p = 0.0054, |r| = 0.42)", both described as statistically significant'
+  measurement_protocol: 'The notebook''s paired Wilcoxon signed-rank test (scipy wilcoxon, zero_method="wilcox",
+    method="asymptotic") on the comfort scores of the 53, with r = z / sqrt(non-zero pairs). Compared: Keras p to 3
+    significant figures and |r| to 2 dp; PyTorch p to 2 significant figures and |r| to 2 dp; both p < 0.05.'
+  expected_verdict: REPRODUCED
+  notes: The significance claims behind the perception shift.
+  measure:
+    file: amber-mlloading/metrics.json
+    regex: '"wilcoxon_values_matched": ([0-9]+)'
+- metric: hub_values_matched
+  threshold: == 2
+  unit: UP.3 values (of 2)
+  source: 'Paper Sec. V, UP.3 Impact of Model-Sharing Hubs: "39/53 participants (73.6%) responded that the use of such
+    hubs would increase their level of comfort"'
+  measurement_protocol: The count of the 53 whose Q13 answer contains "more comfortable", exactly, and 39/53 to 1 dp.
+  expected_verdict: REPRODUCED
+  notes: Hub-level scanning raises perceived safety.
+  measure:
+    file: amber-mlloading/metrics.json
+    regex: '"hub_values_matched": ([0-9]+)'
+run:
+  command: |
+    set -eu
+    test "$(git rev-parse HEAD)" = 7fb2512617baf4eb2871aa8eea1e33a6590efac4
+    git diff --quiet HEAD -- survey
+    mkdir amber-mlloading
+    python3.12 -m venv amber-mlloading/venv
+    cat > amber-mlloading/requirements.txt <<'REQ'
+    numpy==2.3.5 --hash=sha256:0d8163f43acde9a73c2a33605353a4f1bc4798745a8b1d73183b28e5b435ae28
+    pandas==3.0.1 --hash=sha256:532527a701281b9dd371e2f582ed9094f4c12dd9ffb82c0c54ee28d8ac9520c4
+    python-dateutil==2.9.0.post0 --hash=sha256:a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427
+    scipy==1.16.3 --hash=sha256:72d1717fd3b5e6ec747327ce9bda32d5463f472c9dce9f54499e81fbd50245a1
+    six==1.17.0 --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274
+    REQ
+    amber-mlloading/venv/bin/pip install --quiet --no-input --no-cache-dir --only-binary=:all: --require-hashes -r amber-mlloading/requirements.txt
+    amber-mlloading/venv/bin/python -c "import sys, numpy, pandas, scipy; print('python', sys.version.split()[0][:4], 'numpy', numpy.__version__, 'pandas', pandas.__version__, 'scipy', scipy.__version__)" > amber-mlloading/versions.log
+    grep -Fx 'python 3.12 numpy 2.3.5 pandas 3.0.1 scipy 1.16.3' amber-mlloading/versions.log
+    cd survey
+    ../amber-mlloading/venv/bin/python survey_script.py > ../amber-mlloading/run.log 2> ../amber-mlloading/run.stderr.log
+    ../amber-mlloading/venv/bin/python - > ../amber-mlloading/wilcoxon.log 2> ../amber-mlloading/wilcoxon.stderr.log <<'NB'
+    import json
+    cells = [''.join(c['source']) for c in json.load(open('wilcoxon_perception_test.ipynb'))['cells'] if c['cell_type'] == 'code']
+    ns = {'__name__': '__main__'}
+    for i, src in enumerate(cells):  # every code cell verbatim and in order, except the '!pip install' shell line (the venv provides the packages)
+        if not src.startswith('!pip install'):
+            exec(compile(src, 'wilcoxon_perception_test.ipynb code cell %d' % i, 'exec'), ns)
+    print('AMBER-RUN-COMPLETE', len(cells))
+    NB
+    cd ..
+    python3 -I - > amber-mlloading/metrics.json <<'CHECK'
+    import csv, json, math, re
+    from fractions import Fraction as F
+    A = 'amber-mlloading/'
+    log, wil = open(A + 'run.log').read(), open(A + 'wilcoxon.log').read()
+    assert open(A + 'run.stderr.log').read() == open(A + 'wilcoxon.stderr.log').read() == '', 'stderr not empty'
+    assert wil.endswith('AMBER-RUN-COMPLETE 7\n') and wil.count('Filtered participants: 53\n') == 1, 'incomplete notebook run'
+    hu = lambda x, places: F(math.floor(F(x) * 10 ** places + F(1, 2)), 10 ** places)  # half-up at the paper's precision
+    def block(head):  # survey_script.py prints blank-line separated blocks; return the one block starting with head
+        b = [x.splitlines() for x in log.split('\n\n') if x.strip().startswith(head)]
+        assert len(b) == 1, head
+        return [l.strip() for l in b[0] if l.strip()]
+    def count(line, base):  # "...: k, that is pp.pp% of ..." -> (k, k/base %), with the printed 2 dp checked against k/base
+        k, pct = re.fullmatch(r".*?: (\d+), (?:that|which) is ([\d.]+)% of the .+", line).groups()
+        assert f'{int(k) / base * 100:.2f}' == pct, line
+        return int(k), F(int(k) * 100, base)
+    def mean(line): return F(re.fullmatch(r".*?: (\d+\.\d+)(?: / 5)?", line)[1])
+    with open('survey/Survey - Model Sharing (Responses) - Form Responses.csv', newline='') as f: total = sum(1 for _ in csv.reader(f)) - 1
+    loaded, p_loaded = count(block('People who have loaded a model')[0], total)
+    demo, exp = block('People from cybersecurity count'), block('Average experience in ML (total)')
+    cyber, p_cyber = count(demo[0], loaded)
+    ml, p_ml = count(demo[2], loaded)
+    up1 = [loaded == 53, hu(p_loaded, 1) == F('85.5'), ml == 33, hu(p_ml, 1) == F('62.3'), cyber == 9, hu(p_cyber, 1) == F('17.0'), hu(mean(exp[0]), 2) == F('3.47')]
+    def flag(name, lo, hi, ace_lo, ace_hi):  # comfort means and ACE-concern counts for flag=False -> flag=True
+        out, cyber_true = [], None
+        for val, m, (k, p) in ((False, lo, ace_lo), (True, hi, ace_hi)):
+            out.append(hu(mean(block(f"Average confidence for '{name}_{val}'")[0]), 1) == F(m))
+            b = block(f"Number of people answered with 'Arbitrary code execution' with '{name}={val}'")
+            n, pct = count(b[0], loaded)
+            out += [n == k, hu(pct, len(p.split('.')[1]) if '.' in p else 0) == F(p)]
+            cyber_true = count(b[1], cyber)[0]
+        return out, cyber_true
+    keras, keras_cyber = flag('safe_mode', '4.5', '7.8', (44, '83'), (8, '15.1'))
+    torch, _ = flag('weights_only', '5.9', '7.0', (28, '52.8'), (13, '24.5'))
+    keras.append(2 * keras_cyber == 8)  # "8 (15.1%), half of whom identified cybersecurity"
+    rows = re.findall(r'^--- (Keras safe_mode|PyTorch weights_only) ---\nN_eff \(non-zero pairs\): \d+\np-value: (\S+)\nEffect size r: (\S+)  \(report \|r\|\)$', wil, re.M)
+    assert [t for t, _, _ in rows] == ['Keras safe_mode', 'PyTorch weights_only'], 'Wilcoxon blocks'
+    tests = {t: (p, r) for t, p, r in rows}
+    (kp, kr), (tp, tr) = tests['Keras safe_mode'], tests['PyTorch weights_only']
+    wilcoxon = [hu(F(kp) * 10 ** 9, 2) == F('3.14'), hu(kr, 2) == F('0.87'), hu(tp, 4) == F('0.0054'), hu(tr, 2) == F('0.42'), F(kp) < F('0.05'), F(tp) < F('0.05')]
+    hub, p_hub = count(block('Number of people who feel MORE comfortable using HF')[0], loaded)
+    print(json.dumps({'up1_values_matched': sum(up1), 'keras_safe_mode_values_matched': sum(keras), 'torch_weights_only_values_matched': sum(torch),
+                      'wilcoxon_values_matched': sum(wilcoxon), 'hub_values_matched': (hub == 39) + (hu(p_hub, 1) == F('73.6'))}, sort_keys=True))
+    CHECK
+  outputs:
+  - amber-mlloading/versions.log
+  - amber-mlloading/run.log
+  - amber-mlloading/run.stderr.log
+  - amber-mlloading/wilcoxon.log
+  - amber-mlloading/wilcoxon.stderr.log
+  - amber-mlloading/metrics.json
+baseline:
+  captured_on: '2026-12-05'
+  machine: AMD Ryzen 5 6600H (6 cores / 12 threads), 15166 MiB RAM; Ubuntu 24.04.4 LTS x86_64, Linux
+    7.0.0-44-generic; Python 3.12.3; numpy 2.3.5, pandas 3.0.1, scipy 1.16.3 in a local venv
+  outputs:
+  - path: amber-mlloading/versions.log
+    sha256: 33ab8c5252f7cf2c6f8c93e0c586c6aabaa83536baca5cc76a12198a9c433ed3
+  - path: amber-mlloading/run.log
+    sha256: 58e4beab5422ec46f817e233b138204fc1010eaf0059ec7d1ace83aee9185159
+  - path: amber-mlloading/run.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-mlloading/wilcoxon.log
+    sha256: 09abbe4db0d7c43672f4b9f4daf19172731f7699a43ecd566e564590f035e5a1
+  - path: amber-mlloading/wilcoxon.stderr.log
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - path: amber-mlloading/metrics.json
+    sha256: 0ec9c976c90a1d50818d3d8fffb4f96acb432d5aa0451813c97eb3151a400a02
+  metrics:
+    up1_values_matched: 7
+    keras_safe_mode_values_matched: 7
+    torch_weights_only_values_matched: 6
+    wilcoxon_values_matched: 6
+    hub_values_matched: 2
+  bit_for_bit_expected: false
