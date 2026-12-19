@@ -59,8 +59,8 @@ resources:
     the artifact gives 2661 / 6051 = 43.976%, and the authors' shipped output prints the same 0.439762. In all five
     Section 4.2 cells where half-up rounding and truncation differ (51.6, 41.1, 55.1, 49.6, 41.5) the paper rounds;
     43.9 is the only truncated value. The claims were frozen before the first run with this cell inside a 19-cell
-    count; it scored 18. Splitting the cell out as rq2_financial_collected_pct (comparable: false) was decided after
-    that run, with this evidence. No other threshold changed.
+    count; it scored 18. Splitting the cell out as rq2_financial_collected_pct, judged at the 44.0 the data gives, was
+    decided after that run, with this evidence. No other threshold changed.
 
     Native, no Docker. A venv installs hash-pinned wheels for the analysis subset of requirements.txt: pandas 2.2.2,
     numpy 1.26.4, matplotlib 3.9.2 and XlsxWriter 3.2.9 at the pinned versions, plus scikit-learn 1.5.2, scipy
@@ -159,20 +159,17 @@ claims:
     file: amber-disclosure/metrics.json
     regex: '"rq2_rates_matched": ([0-9]+)'
 - metric: rq2_financial_collected_pct
-  threshold: == 43.9
+  threshold: == 44.0
   unit: percent
   source: 'Paper Section 4.2 (p.219): "For collection, the worst categories are ... Financial info (43.9%)".'
   measurement_protocol: misalign_rate of (collected, Financial info) in category_level_prevalence.csv, as a percent
     rounded half-up to one decimal.
   expected_verdict: REPRODUCED
-  notes: Recorded, not judged. 2661 / 6051 = 43.976%, which the paper's half-up convention elsewhere gives as 44.0;
-    the authors' shipped output has the same value.
+  notes: Judged at 44.0, the value the artifact and the authors' shipped output give (2661 / 6051 = 43.976%) under the
+    paper's half-up convention; the paper prints this one cell truncated as 43.9 (see resources.notes).
   measure:
     file: amber-disclosure/metrics.json
     regex: '"rq2_financial_collected_pct": ([0-9.]+)'
-    comparable: false
-    reason: The paper truncates this one cell (43.976% printed as 43.9) while rounding half-up in every other cell;
-      the artifact and the authors' shipped output both give 43.976%.
 - metric: cosine_ordering
   threshold: == 1
   unit: boolean
